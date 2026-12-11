@@ -1,0 +1,125 @@
+<!doctype html>
+<!-- Version: 2026.12.12_04.02（概念驗證：Google 登入＋顯示我的權限） -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>作業許可單</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-size: 16px; line-height: 1.6; color: #222; background: #f5f6f8; }
+  main { max-width: 480px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 8px 0 16px; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .btn { display: block; width: 100%; padding: 14px; font-size: 17px; border: 0; border-radius: 8px; background: #1565c0; color: #fff; cursor: pointer; }
+  .btn:disabled { opacity: .5; }
+  .muted { color: #666; font-size: 14px; }
+  .err { color: #c62828; }
+  .tag { display: inline-block; padding: 2px 8px; margin: 2px 4px 2px 0; border-radius: 12px; background: #e3f2fd; color: #0d47a1; font-size: 14px; }
+  ul { padding-left: 20px; margin: 6px 0; }
+  .foot { text-align: center; font-size: 13px; color: #888; margin-top: 20px; }
+  .foot a { color: #888; }
+</style>
+</head>
+<body>
+<main>
+  <h1>作業許可單</h1>
+  <div id="app" class="card"><p class="muted">讀取中…</p></div>
+  <div class="foot"><span id="ver"></span><br><a href="#" id="logout" style="display:none">登出這台裝置</a>（公用或借來的手機用完請按）</div>
+</main>
+<script src="config.js"></script>
+<script>
+// 後端：作業許可單 GAS 的 doPost（fetch，text/plain 避免預檢）。身分＝這台裝置用 Google 登入時綁定的員工代碼。
+const CFG = window.PTW_CONFIG || {};
+const VERSION = '2026.12.12_04.02';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const REAUTH = '[需要重新驗證]';
+
+// 裝置金鑰：與同網域其他系統（上班時數）共用同一把；各系統後端各自記錄「這把金鑰是誰」
+const DEVICE_KEY = (() => {
+  const gen = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  try { let k = localStorage.getItem('deviceKey_v1'); if (!k) { k = gen(); localStorage.setItem('deviceKey_v1', k); } return k; } catch (e) { return ''; }
+})();
+
+// Google 登入回來時網址是 #g=票券；讀完立刻從網址列拿掉
+const G_TICKET = (() => {
+  const m = location.hash.match(/(?:^#|&)g=([A-Za-z0-9_.=-]{20,2000})/);
+  if (!m) return '';
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 無妨 */ }
+  return m[1];
+})();
+
+function call(fn, args) {
+  if (!CFG.api) return Promise.reject(new Error('網頁設定錯誤：找不到後端網址'));
+  return fetch(CFG.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow' })
+    .then((r) => { if (!r.ok) throw new Error('連線失敗（' + r.status + '）'); return r.json(); })
+    .then((o) => { if (!o || !o.ok) throw new Error((o && o.error) || '後端沒有回應'); return o.data; });
+}
+
+const inLine = /\bLine\//i.test(navigator.userAgent);
+
+function showLogin(msg, isErr) {
+  $('logout').style.display = 'none';
+  if (inLine) {
+    const u = location.origin + location.pathname + '?openExternalBrowser=1';
+    $('app').innerHTML = '<p>LINE 內建瀏覽器不能用 Google 登入。</p><p><a class="btn" style="text-align:center;text-decoration:none" href="' + esc(u) + '">改用手機瀏覽器開啟</a></p>';
+    return;
+  }
+  if (!DEVICE_KEY) { $('app').innerHTML = '<p class="err">這個瀏覽器不能保存資料（可能是無痕模式），請改用一般瀏覽器開啟。</p>'; return; }
+  $('app').innerHTML = (msg ? '<p class="' + (isErr ? 'err' : 'muted') + '">' + esc(msg) + '</p>' : '')
+    + '<p>請用人員名錄登記的 Google 帳號登入。這台裝置會被記住，閒置 30 天或滿 180 天要再登入一次。</p>'
+    + '<button class="btn" id="gbtn">用 Google 登入</button>';
+  $('gbtn').onclick = startGoogleLogin;
+}
+
+function startGoogleLogin() {
+  if (!CFG.login) { alert('網頁設定錯誤：找不到登入網址'); return; }
+  const b = new Uint8Array(18); crypto.getRandomValues(b);
+  const n = btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  try { sessionStorage.setItem('ptwNonce_v1', n); } catch (e) { alert('這個瀏覽器不能暫存資料，請改用一般瀏覽器。'); return; }
+  $('gbtn').disabled = true;
+  location.href = CFG.login + '?a=ptw&n=' + n;
+}
+
+function load() {
+  $('app').innerHTML = '<p class="muted">讀取中…</p>';
+  call('getBootstrapData', [DEVICE_KEY]).then((d) => {
+    const m = d.me;
+    $('logout').style.display = '';
+    $('app').innerHTML = '<p>你好，<b>' + esc(m.name) + '</b>（' + esc(m.code) + '・' + esc(m.site) + '）</p>'
+      + '<p>你的權限：' + (m.roles.length ? m.roles.map((r) => '<span class="tag">' + esc(r) + '</span>').join('') : '（無）') + '</p>'
+      + '<p>可簽署許可：' + (m.canSign ? '✅ 是' : '否') + '</p>'
+      + '<p class="muted">目前可簽署許可的人（' + d.signers.length + '）：</p><ul>'
+      + d.signers.map((s) => '<li>' + esc(s.name) + '（' + esc(s.site) + '）</li>').join('') + '</ul>'
+      + '<p class="muted">這是登入測試頁；許可單功能之後會放在這裡。</p>';
+  }, (e) => {
+    const msg = String(e.message || e);
+    if (msg.indexOf(REAUTH) >= 0) showLogin(msg.replace(REAUTH, '').replace('請先用 Google 登入。', ''), false);
+    else $('app').innerHTML = '<p class="err">讀取失敗：' + esc(msg) + '</p><button class="btn" onclick="load()">重試</button>';
+  });
+}
+
+$('logout').onclick = (ev) => {
+  ev.preventDefault();
+  if (!confirm('要登出這台裝置嗎？之後要再用 Google 登入。')) return;
+  call('gLogout', [DEVICE_KEY]).then(() => showLogin('已登出這台裝置。', false), (e) => alert('登出失敗：' + e.message));
+};
+
+window.onload = () => {
+  $('ver').textContent = '版本 ' + VERSION;
+  if (G_TICKET) {
+    let n = '';
+    try { n = sessionStorage.getItem('ptwNonce_v1') || ''; sessionStorage.removeItem('ptwNonce_v1'); } catch (e) { /* 無妨 */ }
+    $('app').innerHTML = '<p class="muted">登入中…</p>';
+    call('authGoogleLogin', [G_TICKET, n, DEVICE_KEY]).then((r) => {
+      if (r && r.ok) load(); else showLogin((r && r.message) || '登入失敗', true);
+    }, (e) => showLogin('登入失敗：' + e.message, true));
+    return;
+  }
+  load();
+};
+</script>
+</body>
+</html>
