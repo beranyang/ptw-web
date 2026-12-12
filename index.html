@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
+<!-- Version: 2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -62,7 +62,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.12_04.40';
+const VERSION = '2026.12.12_20.23';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -203,6 +203,8 @@ const txt = (k, label, v, type) => '<label class="f">' + esc(label || k) + '</la
 const area = (k, label, v) => '<label class="f">' + esc(label || k) + '</label><textarea data-k="' + esc(k) + '">' + esc(v || '') + '</textarea>';
 const sel = (k, label, opts, v) => '<label class="f">' + esc(label || k) + '</label><select data-k="' + esc(k) + '"><option value=""></option>'
   + opts.concat(v && opts.indexOf(v) < 0 ? [v] : []).map((o) => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+const lst = (k, label, v, list, id) => '<label class="f">' + esc(label || k) + '</label><input type="text" list="' + id + '" data-k="' + esc(k) + '" value="' + esc(v == null ? '' : v) + '" autocomplete="off">'
+  + '<datalist id="' + id + '">' + (list || []).map((x) => '<option value="' + esc(x.code) + '">' + esc([x.name, x.site, x.place].filter(Boolean).join('｜')) + '</option>').join('') + '</datalist>';
 const chk = (k, label, v) => '<label class="chk"><input type="checkbox" data-k="' + esc(k) + '"' + (v ? ' checked' : '') + '>' + esc(label || k) + '</label>';
 const multi = (k, opts, vals) => opts.map((o) => '<label class="chk"><input type="checkbox" data-m="' + esc(k) + '" value="' + esc(o) + '"' + ((vals || []).indexOf(o) >= 0 ? ' checked' : '') + '>' + esc(o) + '</label>').join('');
 const engRow = (e) => '<div class="card eng"><div class="row"><div>' + sel('能源種類', '能源種類', ENERGY, e['能源種類']) + '</div><div>' + sel('隔離方式', '隔離方式', ISO, e['隔離方式']) + '</div></div>'
@@ -215,7 +217,7 @@ function editPermit(id) {
     const others = (p['作業人員'] || []).filter((n) => staffNames.indexOf(n) < 0);
     $('app').innerHTML = '<h2>' + (id ? '修改 ' + esc(id) : '開立許可單') + '</h2>'
       + '<h3>A 基本資料</h3>' + sel('廠區', '廠區', SITES, p['廠區'])
-      + '<div class="row"><div>' + txt('設備編號', '設備編號', p['設備編號']) + '</div><div>' + txt('設備名稱', '設備名稱', p['設備名稱']) + '</div></div>'
+      + '<div class="row"><div>' + lst('設備編號', '設備編號（可從清冊選，也可手填）', p['設備編號'], (OPT.lists || {}).equip, 'eqList') + '</div><div>' + txt('設備名稱', '設備名稱', p['設備名稱']) + '</div></div>'
       + txt('作業地點', '作業地點', p['作業地點']) + sel('作業內容', '作業內容', WORK, p['作業內容']) + area('作業說明', '作業說明', p['作業說明'])
       + '<div class="row"><div>' + txt('預定開始', '預定開始', p['預定開始'], 'datetime-local') + '</div><div>' + txt('預定結束', '預定結束（許可期限）', p['預定結束'], 'datetime-local') + '</div></div>'
       + '<label class="f">作業人員</label>' + multi('作業人員', staffNames, p['作業人員'])
@@ -228,7 +230,7 @@ function editPermit(id) {
       + chk('停機及停止送料', '停機及停止送料', p['停機及停止送料']) + chk('殘壓已釋放', '殘壓已釋放／關斷／阻隔', p['殘壓已釋放'])
       + chk('驗證無法啟動', '驗證無法啟動', p['驗證無法啟動']) + chk('防止落下物措施', '防止落下物措施', p['防止落下物措施']) + txt('驗證人', '驗證人', p['驗證人']) + '</div>'
       + '<div id="secE"><h3>E 運轉中作業</h3>' + area('無法停機原因', '無法停機原因', p['無法停機原因']) + area('替代防護', '替代防護（護罩、護圍／足夠長度作業用具／安全機能裝置）', p['替代防護']) + txt('現場監督主管', '現場監督主管', p['現場監督主管']) + '</div>'
-      + '<div id="secF"><h3>F 局限空間</h3>' + txt('空間編號', '空間編號', p['空間編號']) + chk('缺氧危險作業', '屬缺氧危險作業', p['缺氧危險作業']) + txt('缺氧作業主管', '缺氧作業主管', p['缺氧作業主管'])
+      + '<div id="secF"><h3>F 局限空間</h3>' + lst('空間編號', '空間編號（可從清冊選，也可手填）', p['空間編號'], (OPT.lists || {}).spaces, 'spList') + chk('缺氧危險作業', '屬缺氧危險作業', p['缺氧危險作業']) + txt('缺氧作業主管', '缺氧作業主管', p['缺氧作業主管'])
       + '<div>' + chk('通風確認', '通風設備運轉確認', p['通風確認']) + chk('入口公告已張貼', '入口公告已張貼', p['入口公告已張貼']) + '</div>'
       + txt('連繫方式', '與外部連繫之設備及方法', p['連繫方式']) + '<label class="f">防護及救援設備</label>' + multi('防護救援設備', RESCUE, p['防護救援設備'])
       + '<p class="muted">氣體測定、進入人員與監視人員簽名，存檔後在許可單頁面登錄。</p></div>'
@@ -247,6 +249,19 @@ function editPermit(id) {
     };
     ['運轉中作業', '進入局限空間', '動火作業'].forEach((k) => { box(k).onchange = sync; });
     box('維修作業').disabled = true;
+    // 第 3 階段：選了清冊裡的編號 → 空白的欄位自動帶入
+    const L = OPT.lists || { equip: [], spaces: [] };
+    box('設備編號').onchange = () => {
+      const x = L.equip.find((e) => e.code === box('設備編號').value.trim());
+      if (!x) return;
+      if (x.name && !box('設備名稱').value.trim()) box('設備名稱').value = x.name;
+      if (x.site && !box('廠區').value) box('廠區').value = x.site;
+      if (x.place && !box('作業地點').value.trim()) box('作業地點').value = x.place;
+    };
+    box('空間編號').onchange = () => {
+      const x = L.spaces.find((e) => e.code === box('空間編號').value.trim());
+      if (x && x.o2) { box('缺氧危險作業').checked = true; toast('清冊記載此空間屬缺氧危險作業，請指定缺氧作業主管'); }
+    };
     sync();
     $('saveBtn').onclick = () => {
       const data = {};
@@ -313,6 +328,10 @@ function drawPermit(d) {
   if (c.signPad) h += '<button class="btn sec" onclick="signForm()">＋ 手寫簽名</button>';
   h += kv([['許可簽署', p['許可簽署人'] ? p['許可簽署人'] + '　' + dt(p['許可簽署時間']) : '尚未簽署']]);
   if (p['狀態'] === '已結束') h += '<h3>J 結案</h3>' + kv([['結束時間', dt(p['結束時間'])], ['結案主管', p['結案主管']], ['異常說明', p['異常說明'] || '無']]);
+  // 第 3 階段：PDF
+  h += '<h3>PDF</h3><div><button class="btn sec" onclick="dlPdf()">下載 PDF（目前內容）</button>'
+    + (c.pdf ? '<button class="btn sec" onclick="makePdf()">存檔一份到雲端硬碟</button>' : '') + '</div>'
+    + '<p class="muted">' + (p['PDF連結'] ? '已存檔（結案、作廢時會自動再存一份）' : '尚未存檔；結案、作廢時自動存檔') + '</p>';
   h += '<div style="margin-top:14px">'
     + (c.edit ? '<button class="btn" onclick="go(\'#/edit/' + encodeURIComponent(p['許可單編號']) + '\')">修改</button>' : '')
     + (c.sign ? '<button class="btn ok" onclick="doSign()"' + (d.problems.length ? ' disabled' : '') + '>許可簽署</button>' : '')
@@ -329,6 +348,16 @@ function rollIn() { act('ptwRoll', 'in', $('rollName').value); }
 function rollOut(row) { act('ptwRoll', 'out', row); }
 function doSign() { if (confirm('確認已到現場核對，簽署這張作業許可？簽署人：' + ME.name)) run(call('ptwSign', pid()), (d) => { toast('已許可'); drawPermit(d); }); }
 function reopen() { const r = prompt('退回原因（作業內容、人員變更或逾期）：'); if (r !== null) act('ptwReopen', r); }
+function makePdf() { run(call('ptwMakePdf', pid()), (d) => { toast('已產生 PDF'); drawPermit(d); }); }
+function dlPdf() {
+  run(call('ptwPdfDownload', pid()), (r) => {
+    const bin = atob(r.b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = r.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
+}
 function voidIt() { const r = prompt('作廢原因：'); if (r) act('ptwVoid', r); }
 
 /* ---------------- 視窗：測定、簽名、結案 ---------------- */
