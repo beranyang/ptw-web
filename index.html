@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.12_23.20（內容頁資料夾、選項按鈕、是／否／不適用、開關）｜2026.12.12_23.10（第 4 階段：資料夾式 A～H、送出前檢查＋ⓘ說明、自動暫存、許可／結案手寫簽名、上鎖照片）｜2026.12.12_21.14（個資：簽名不選人、所屬必填；作業人員名單只給內部員工）｜2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
+<!-- Version: 2026.12.12_23.25（預定開始／結束改上下排，修正 iPhone 日期欄超出畫面）｜2026.12.12_23.20（內容頁資料夾、選項按鈕、是／否／不適用、開關）｜2026.12.12_23.10（第 4 階段：資料夾式 A～H、送出前檢查＋ⓘ說明、自動暫存、許可／結案手寫簽名、上鎖照片）｜2026.12.12_21.14（個資：簽名不選人、所屬必填；作業人員名單只給內部員工）｜2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -46,7 +46,8 @@
   canvas.pad { width: 100%; height: 170px; border: 2px dashed #90a4ae; border-radius: 8px; touch-action: none; background: #fff; }
   .foot { text-align: center; font-size: 13px; color: #888; margin-top: 20px; }
   .foot a { color: #888; }
-  .row { display: flex; gap: 8px; } .row > * { flex: 1; }
+  .row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
+  input[type=datetime-local] { display: block; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; min-height: 42px; text-align: left; }
   .eng { background: #fafafa; }
   details.sec { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; margin: 8px 0; }
   details.sec > summary { list-style: none; cursor: pointer; padding: 12px; font-weight: 600; color: #0d47a1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -91,7 +92,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.12_23.20';
+const VERSION = '2026.12.12_23.25';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -417,7 +418,7 @@ function editPermit(id) {
       + secBox('A', sel('廠區', '廠區', SITES, p['廠區'])
         + '<div class="row"><div>' + lst('設備編號', '設備編號（可從清冊選，也可手填）', p['設備編號'], (OPT.lists || {}).equip, 'eqList') + '</div><div>' + txt('設備名稱', '設備名稱', p['設備名稱']) + '</div></div>'
         + txt('作業地點', '作業地點', p['作業地點']) + sel('作業內容', '作業內容', WORK, p['作業內容']) + area('作業說明', '作業說明', p['作業說明'])
-        + '<div class="row"><div>' + txt('預定開始', '預定開始', p['預定開始'], 'datetime-local') + '</div><div>' + txt('預定結束', '預定結束（許可期限）', p['預定結束'], 'datetime-local') + '</div></div>'
+        + txt('預定開始', '預定開始', p['預定開始'], 'datetime-local') + txt('預定結束', '預定結束（許可期限）', p['預定結束'], 'datetime-local')
         + (staffNames.length ? grpLab('_workers', '作業人員') + multi('作業人員', staffNames, p['作業人員']) + txt('_others', '其他作業人員（承攬商等，用「、」分隔）', others.join('、'))
           : txt('_others', '作業人員（用「、」分隔）', others.join('、')) + tipBox('_workers'))
         + sw('承攬商', '有承攬商', p['承攬商'])
