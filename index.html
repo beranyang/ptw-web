@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.12_23.25（預定開始／結束改上下排，修正 iPhone 日期欄超出畫面）｜2026.12.12_23.20（內容頁資料夾、選項按鈕、是／否／不適用、開關）｜2026.12.12_23.10（第 4 階段：資料夾式 A～H、送出前檢查＋ⓘ說明、自動暫存、許可／結案手寫簽名、上鎖照片）｜2026.12.12_21.14（個資：簽名不選人、所屬必填；作業人員名單只給內部員工）｜2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
+<!-- Version: 2026.12.12_23.30（本公司／承攬商作業人員分兩欄）｜2026.12.12_23.25（預定開始／結束改上下排，修正 iPhone 日期欄超出畫面）｜2026.12.12_23.20（內容頁資料夾、選項按鈕、是／否／不適用、開關）｜2026.12.12_23.10（第 4 階段：資料夾式 A～H、送出前檢查＋ⓘ說明、自動暫存、許可／結案手寫簽名、上鎖照片）｜2026.12.12_21.14（個資：簽名不選人、所屬必填；作業人員名單只給內部員工）｜2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -92,7 +92,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.12_23.25';
+const VERSION = '2026.12.12_23.30';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -239,7 +239,8 @@ const HELP = {
   作業說明: '具體要做什麼、用什麼工具，簽署主管據此判斷危害。',
   預定開始: '許可期限的開始時間。',
   預定結束: '許可期限。超過期限不能再進入或開始作業，要退回重新簽署。',
-  _workers: '實際進場作業的人。名錄內的同仁每人都要周知簽名；承攬商人員由現場負責人代表簽一次。',
+  _workers: '本公司實際進場作業的人，每人都要周知簽名。名錄沒有的同仁在下方手打。承攬商的人請打開「有承攬商」後填在承攬商作業人員。',
+  承攬商人員: '承攬商派來作業的人（用「、」分隔）。依公司規定由承攬商現場負責人代表周知簽名一次；進入局限空間者每人仍要親簽「進入人員」。',
   承攬商: '有承攬商進場時勾選，並填名稱與現場負責人；現場負責人要代表承攬商周知簽名。交付承攬前的事前告知另依承攬管理流程辦理。',
   _B: '維修作業固定開啟。打開「運轉中作業」改填 E 區；打開「進入局限空間」要填 F 區並做氣體測定；打開「動火作業」要填 G 區。',
   危害項目: '勾出這次作業可能發生的危害，下方「控制措施」逐項說明怎麼防範。',
@@ -320,6 +321,7 @@ function formCollect() {
   $('app').querySelectorAll('[data-m]').forEach((el) => { const k = el.getAttribute('data-m'); data[k] = data[k] || []; if (el.checked) data[k].push(el.value); });
   data['作業人員'] = (data['作業人員'] || []).concat(String(data._others || '').split(/[、,，]/).map((x) => x.trim()).filter(Boolean));
   delete data._others;
+  data['承攬商人員'] = data['承攬商'] ? String(data['承攬商人員'] || '').split(/[、,，]/).map((x) => x.trim()).filter(Boolean) : [];
   const yv = {}, na = [];
   $('app').querySelectorAll('input[data-ynv]').forEach((el) => { const k = el.getAttribute('data-k'); yv[k] = el.value; data[k] = el.value === '是'; if (el.value === '不適用') na.push(k); });
   data['不適用項目'] = na;
@@ -343,8 +345,12 @@ function formIssues() {
   else if (st && en <= st) add('A', formBox('預定結束'), '預定結束要晚於預定開始');
   else if (new Date(en) < new Date()) add('A', formBox('預定結束'), '預定結束時間已過');
   const others = val('_others').split(/[、,，]/).map((x) => x.trim()).filter(Boolean);
-  if (!mlen('作業人員') && !others.length) add('A', mOf('作業人員')[0] || formBox('_others'), '作業人員未填');
-  if (on('承攬商')) { if (!val('承攬商名稱')) add('A', formBox('承攬商名稱'), '承攬商名稱未填'); if (!val('承攬商現場負責人')) add('A', formBox('承攬商現場負責人'), '承攬商現場負責人未填'); }
+  if (!mlen('作業人員') && !others.length && !(on('承攬商') && val('承攬商人員'))) add('A', mOf('作業人員')[0] || formBox('_others'), '作業人員未填（本公司或承攬商至少一人）');
+  if (on('承攬商')) {
+    if (!val('承攬商名稱')) add('A', formBox('承攬商名稱'), '承攬商名稱未填');
+    if (!val('承攬商現場負責人')) add('A', formBox('承攬商現場負責人'), '承攬商現場負責人未填');
+    if (!val('承攬商人員')) add('A', formBox('承攬商人員'), '承攬商作業人員未填');
+  }
   if (!mlen('危害項目')) add('C', mOf('危害項目')[0], '危害項目至少勾一項');
   if (!val('控制措施')) add('C', formBox('控制措施'), '控制措施未填');
   if (!on('運轉中作業')) {
@@ -419,10 +425,11 @@ function editPermit(id) {
         + '<div class="row"><div>' + lst('設備編號', '設備編號（可從清冊選，也可手填）', p['設備編號'], (OPT.lists || {}).equip, 'eqList') + '</div><div>' + txt('設備名稱', '設備名稱', p['設備名稱']) + '</div></div>'
         + txt('作業地點', '作業地點', p['作業地點']) + sel('作業內容', '作業內容', WORK, p['作業內容']) + area('作業說明', '作業說明', p['作業說明'])
         + txt('預定開始', '預定開始', p['預定開始'], 'datetime-local') + txt('預定結束', '預定結束（許可期限）', p['預定結束'], 'datetime-local')
-        + (staffNames.length ? grpLab('_workers', '作業人員') + multi('作業人員', staffNames, p['作業人員']) + txt('_others', '其他作業人員（承攬商等，用「、」分隔）', others.join('、'))
-          : txt('_others', '作業人員（用「、」分隔）', others.join('、')) + tipBox('_workers'))
+        + (staffNames.length ? grpLab('_workers', '本公司作業人員') + multi('作業人員', staffNames, p['作業人員']) + txt('_others', '名錄沒有的本公司同仁（用「、」分隔）', others.join('、'))
+          : txt('_others', '本公司作業人員（用「、」分隔）', others.join('、')) + tipBox('_workers'))
         + sw('承攬商', '有承攬商', p['承攬商'])
-        + '<div class="row"><div>' + txt('承攬商名稱', '承攬商名稱', p['承攬商名稱']) + '</div><div>' + txt('承攬商現場負責人', '承攬商現場負責人', p['承攬商現場負責人']) + '</div></div>')
+        + '<div id="cBox">' + txt('承攬商名稱', '承攬商名稱', p['承攬商名稱']) + txt('承攬商現場負責人', '承攬商現場負責人', p['承攬商現場負責人'])
+        + txt('承攬商人員', '承攬商作業人員（用「、」分隔）', (p['承攬商人員'] || []).join('、')) + '</div>')
       + secBox('B', '<p class="muted" style="margin:0">' + esc(HELP._B) + '</p>' + sw('維修作業', '維修作業（必選）', true) + sw('運轉中作業', '運轉中作業', p['運轉中作業']) + sw('進入局限空間', '進入局限空間', p['進入局限空間']) + sw('動火作業', '動火作業', p['動火作業']))
       + secBox('C', grpLab('危害項目', '危害項目') + multi('危害項目', HAZ, p['危害項目']) + area('控制措施', '控制措施', p['控制措施']))
       + secBox('D', '<p class="muted" style="margin:0">' + esc(HELP._D) + '</p><div id="eng"></div><button class="btn sec" id="engAdd">＋ 加一列</button><br>'
@@ -445,8 +452,9 @@ function editPermit(id) {
       $('secE').style.display = box('運轉中作業').checked ? '' : 'none';
       $('secF').style.display = box('進入局限空間').checked ? '' : 'none';
       $('secG').style.display = box('動火作業').checked ? '' : 'none';
+      $('cBox').style.display = box('承攬商').checked ? '' : 'none';
     };
-    ['運轉中作業', '進入局限空間', '動火作業'].forEach((k) => { box(k).addEventListener('change', sync); });
+    ['運轉中作業', '進入局限空間', '動火作業', '承攬商'].forEach((k) => { box(k).addEventListener('change', sync); });
     box('維修作業').disabled = true;
     // 第 3 階段：選了清冊裡的編號 → 空白的欄位自動帶入
     const L = OPT.lists || { equip: [], spaces: [] };
@@ -524,8 +532,8 @@ function drawPermit(d) {
   if (d.problems.length) h += '<div class="prob"><b>許可簽署前還缺：</b><br>・' + d.problems.map(esc).join('<br>・') + '</div>';
   h += dsec('A', 'A 基本資料', esc([p['廠區'], p['設備名稱'] || p['設備編號']].filter(Boolean).join('・')),
     kv([['廠區', p['廠區']], ['設備', [p['設備編號'], p['設備名稱']].filter(Boolean).join(' ')], ['作業地點', p['作業地點']], ['作業內容', p['作業內容']],
-      ['作業說明', p['作業說明']], ['許可期限', dt(p['預定開始']) + ' ～ ' + dt(p['預定結束'])], ['申請人', p['申請人']], ['作業人員', p['作業人員']],
-      ['承攬商', p['承攬商'] ? (p['承攬商名稱'] + '（現場負責人 ' + p['承攬商現場負責人'] + '）') : '無']]), false);
+      ['作業說明', p['作業說明']], ['許可期限', dt(p['預定開始']) + ' ～ ' + dt(p['預定結束'])], ['申請人', p['申請人']], ['本公司作業人員', p['作業人員']],
+      ['承攬商', p['承攬商'] ? (p['承攬商名稱'] + '（現場負責人 ' + p['承攬商現場負責人'] + '）') : '無'], ['承攬商作業人員', p['承攬商'] ? p['承攬商人員'] : '']]), false);
   h += dsec('C', 'C 危害及控制措施', (p['危害項目'] || []).length + ' 項危害', kv([['危害項目', p['危害項目']], ['控制措施', p['控制措施']]]), false);
   if (p['運轉中作業']) h += dsec('E', 'E 運轉中作業', '', kv([['無法停機原因', p['無法停機原因']], ['替代防護', p['替代防護']], ['現場監督主管', p['現場監督主管']]]), false);
   else {
