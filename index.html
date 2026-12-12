@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
+<!-- Version: 2026.12.12_21.14（個資：簽名不選人、所屬必填；作業人員名單只給內部員工）｜2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -62,7 +62,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.12_20.23';
+const VERSION = '2026.12.12_21.14';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -213,15 +213,15 @@ const engRow = (e) => '<div class="card eng"><div class="row"><div>' + sel('能�
 
 function editPermit(id) {
   const draw = (p, energy) => {
-    const staffNames = OPT.staff.map((s) => s.name);
+    const staffNames = (OPT.staff || []).map((s) => (typeof s === 'string' ? s : s.name));   // 只有內部員工拿得到名單
     const others = (p['作業人員'] || []).filter((n) => staffNames.indexOf(n) < 0);
     $('app').innerHTML = '<h2>' + (id ? '修改 ' + esc(id) : '開立許可單') + '</h2>'
       + '<h3>A 基本資料</h3>' + sel('廠區', '廠區', SITES, p['廠區'])
       + '<div class="row"><div>' + lst('設備編號', '設備編號（可從清冊選，也可手填）', p['設備編號'], (OPT.lists || {}).equip, 'eqList') + '</div><div>' + txt('設備名稱', '設備名稱', p['設備名稱']) + '</div></div>'
       + txt('作業地點', '作業地點', p['作業地點']) + sel('作業內容', '作業內容', WORK, p['作業內容']) + area('作業說明', '作業說明', p['作業說明'])
       + '<div class="row"><div>' + txt('預定開始', '預定開始', p['預定開始'], 'datetime-local') + '</div><div>' + txt('預定結束', '預定結束（許可期限）', p['預定結束'], 'datetime-local') + '</div></div>'
-      + '<label class="f">作業人員</label>' + multi('作業人員', staffNames, p['作業人員'])
-      + txt('_others', '其他作業人員（承攬商等，用「、」分隔）', others.join('、'))
+      + (staffNames.length ? '<label class="f">作業人員</label>' + multi('作業人員', staffNames, p['作業人員']) + txt('_others', '其他作業人員（承攬商等，用「、」分隔）', others.join('、'))
+        : txt('_others', '作業人員（用「、」分隔）', others.join('、')))
       + '<div>' + chk('承攬商', '有承攬商', p['承攬商']) + '</div>'
       + '<div class="row"><div>' + txt('承攬商名稱', '承攬商名稱', p['承攬商名稱']) + '</div><div>' + txt('承攬商現場負責人', '承攬商現場負責人', p['承攬商現場負責人']) + '</div></div>'
       + '<h3>B 作業類型</h3>' + chk('維修作業', '維修作業（必勾）', true) + chk('運轉中作業', '運轉中作業', p['運轉中作業']) + chk('進入局限空間', '進入局限空間', p['進入局限空間']) + chk('動火作業', '動火作業', p['動火作業'])
@@ -375,11 +375,10 @@ function gasForm() {
 function signForm() {
   const types = ['周知'].concat(CUR.permit['進入局限空間'] ? ['進入人員', '監視人員'] : []);
   modal('<h2>手寫簽名</h2><label class="f">簽名類型</label><select id="sType">' + types.map((t) => '<option>' + t + '</option>').join('') + '</select>'
-    + '<label class="f">簽名人</label><select id="sWho"><option value="">（承攬商或其他人，下面輸入）</option>' + OPT.staff.map((s) => '<option value="' + esc(s.code) + '">' + esc(s.name) + '（' + esc(s.site) + '）</option>').join('') + '</select>'
-    + '<div id="sFree" class="row"><div><label class="f">姓名</label><input id="sName" type="text"></div><div><label class="f">所屬（承攬商名稱）</label><input id="sOrg" type="text" value="' + esc(CUR.permit['承攬商名稱'] || '') + '"></div></div>'
+    + '<div class="row"><div><label class="f">姓名（必填）</label><input id="sName" type="text" autocomplete="off"></div>'
+    + '<div><label class="f">所屬（必填：本公司或承攬商名稱）</label><input id="sOrg" type="text" autocomplete="off"></div></div>'
     + '<p class="muted">本人已了解本作業的危害及防止措施，請在下框簽名：</p><canvas class="pad" id="pad"></canvas>'
     + '<button class="btn sec" id="sClr">清除</button><button class="btn" id="sOk">儲存簽名</button><button class="btn sec" onclick="closeModal()">取消</button>');
-  $('sWho').onchange = () => { $('sFree').style.display = $('sWho').value ? 'none' : ''; };
   const cv = $('pad'), ratio = window.devicePixelRatio || 1;
   cv.width = cv.clientWidth * ratio; cv.height = cv.clientHeight * ratio;
   const ctx = cv.getContext('2d'); ctx.scale(ratio, ratio); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000';
@@ -390,10 +389,12 @@ function signForm() {
   cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
   $('sClr').onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); inked = false; };
   $('sOk').onclick = () => {
+    if (!$('sName').value.trim()) { alert('請填姓名'); return; }
+    if (!$('sOrg').value.trim()) { alert('請填所屬（本公司或承攬商名稱）'); return; }
     if (!inked) { alert('請先簽名'); return; }
     const out = document.createElement('canvas'); out.width = 360; out.height = 170;   // 縮小後存在試算表儲存格
     out.getContext('2d').drawImage(cv, 0, 0, 360, 170);
-    run(call('ptwAddSign', pid(), $('sType').value, $('sWho').value, $('sName').value, $('sOrg').value, out.toDataURL('image/png')), (d) => { closeModal(); toast('已簽名'); drawPermit(d); });
+    run(call('ptwAddSign', pid(), $('sType').value, '', $('sName').value.trim(), $('sOrg').value.trim(), out.toDataURL('image/png')), (d) => { closeModal(); toast('已簽名'); drawPermit(d); });
   };
 }
 function closeForm() {
