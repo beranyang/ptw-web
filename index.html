@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.12_23.10（第 4 階段：資料夾式 A～H、送出前檢查＋ⓘ說明、自動暫存、許可／結案手寫簽名、上鎖照片）｜2026.12.12_21.14（個資：簽名不選人、所屬必填；作業人員名單只給內部員工）｜2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
+<!-- Version: 2026.12.12_23.20（內容頁資料夾、選項按鈕、是／否／不適用、開關）｜2026.12.12_23.10（第 4 階段：資料夾式 A～H、送出前檢查＋ⓘ說明、自動暫存、許可／結案手寫簽名、上鎖照片）｜2026.12.12_21.14（個資：簽名不選人、所屬必填；作業人員名單只給內部員工）｜2026.12.12_20.23（第 3 階段：設備／空間清冊下拉、產生與下載 PDF）｜2026.12.12_04.40（第 2 階段：許可單清單／填寫／簽署／測定／簽名／點名／結案；登入改用新分頁自動帶回） -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -59,6 +59,24 @@
   .chkw { display: inline-flex; align-items: center; }
   .miss-f { outline: 3px solid #e53935; outline-offset: 2px; border-radius: 6px; }
   img.ph { height: 56px; border-radius: 4px; vertical-align: middle; cursor: pointer; }
+  label.chip { display: inline-block; position: relative; padding: 7px 12px; margin: 4px 6px 4px 0; border: 1px solid #b0bec5; border-radius: 18px; background: #fff; font-size: 15px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  label.chip input { position: absolute; opacity: 0; width: 0; height: 0; }
+  label.chip:has(input:checked) { background: #1565c0; border-color: #1565c0; color: #fff; }
+  label.chip:has(input:checked)::before { content: '✓ '; }
+  .yn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eee; }
+  .yn .ynl { flex: 1; font-size: 15px; }
+  .yn .ynb { display: flex; gap: 6px; flex-shrink: 0; }
+  .yn .ynb button { min-width: 50px; padding: 8px 10px; font-size: 15px; border: 1px solid #b0bec5; border-radius: 8px; background: #fff; color: #222; }
+  .yn .ynb button.on[data-v="是"] { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+  .yn .ynb button.on[data-v="否"] { background: #c62828; border-color: #c62828; color: #fff; }
+  .yn .ynb button.on[data-v="不適用"] { background: #616161; border-color: #616161; color: #fff; }
+  .swrow { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #eee; }
+  label.sw { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 9px 0; font-size: 15px; cursor: pointer; }
+  label.sw input { -webkit-appearance: none; appearance: none; width: 48px; height: 28px; border-radius: 14px; background: #cfd8dc; position: relative; flex-shrink: 0; margin: 0 0 0 8px; transition: background .15s; }
+  label.sw input::before { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .15s; }
+  label.sw input:checked { background: #2e7d32; }
+  label.sw input:checked::before { left: 23px; }
+  label.sw input:disabled { opacity: .6; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #2e7d32; color: #fff; padding: 10px 16px; border-radius: 8px; display: none; z-index: 60; white-space: pre-line; }
 </style>
 </head>
@@ -73,7 +91,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.12_23.10';
+const VERSION = '2026.12.12_23.20';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -246,7 +264,7 @@ const tipBtn = (k) => (HELP[k] ? '<button type="button" class="i" onclick="tip(t
 const tipBox = (k) => (HELP[k] ? '<div class="tipbox">' + esc(HELP[k]) + '</div>' : '');
 function tip(b) {
   let n = b.nextElementSibling;
-  if (!n || !n.classList.contains('tipbox')) n = b.parentNode.nextElementSibling;
+  if (!n || !n.classList.contains('tipbox')) n = (b.closest('.yn, .swrow, .chkw, label.f') || b.parentNode).nextElementSibling;
   if (n && n.classList.contains('tipbox')) n.style.display = n.style.display === 'block' ? 'none' : 'block';
 }
 const lab = (k, label) => '<label class="f">' + esc(label || k) + tipBtn(k) + '</label>' + tipBox(k);
@@ -258,8 +276,25 @@ const sel = (k, label, opts, v) => lab(k, label) + '<select data-k="' + esc(k) +
 const lst = (k, label, v, list, id) => lab(k, label) + '<input type="text" list="' + id + '" data-k="' + esc(k) + '" value="' + esc(v == null ? '' : v) + '" autocomplete="off">'
   + '<datalist id="' + id + '">' + (list || []).map((x) => '<option value="' + esc(x.code) + '">' + esc([x.name, x.site, x.place].filter(Boolean).join('｜')) + '</option>').join('') + '</datalist>';
 const chk = (k, label, v) => '<span class="chkw"><label class="chk"><input type="checkbox" data-k="' + esc(k) + '"' + (v ? ' checked' : '') + '>' + esc(label || k) + '</label>' + tipBtn(k) + '</span>' + tipBox(k);
-const multi = (k, opts, vals) => opts.map((o) => '<label class="chk"><input type="checkbox" data-m="' + esc(k) + '" value="' + esc(o) + '"' + ((vals || []).indexOf(o) >= 0 ? ' checked' : '') + '>' + esc(o) + '</label>').join('');
+const multi = (k, opts, vals) => opts.map((o) => '<label class="chip"><input type="checkbox" data-m="' + esc(k) + '" value="' + esc(o) + '"' + ((vals || []).indexOf(o) >= 0 ? ' checked' : '') + '>' + esc(o) + '</label>').join('');
 const grpLab = (k, label) => lab(k, label);
+// 開關（作業類型、有承攬商、缺氧危險）
+const sw = (k, label, v) => '<div class="swrow"><label class="sw"><span>' + esc(label || k) + '</span><input type="checkbox" data-k="' + esc(k) + '"' + (v ? ' checked' : '') + '></label>' + tipBtn(k) + '</div>' + tipBox(k);
+// 安全確認：是／否（／不適用），一定要點一個；值存在隱藏欄（是／否／不適用／空白）
+function yn(k, label, p, allowNA) {
+  const cur = (p._yn && k in p._yn) ? p._yn[k] : (p[k] === true ? '是' : (allowNA && (p['不適用項目'] || []).indexOf(k) >= 0 ? '不適用' : ''));
+  return '<div class="yn" data-yn="' + esc(k) + '"><span class="ynl">' + esc(label || k) + tipBtn(k) + '</span><span class="ynb">'
+    + ['是', '否'].concat(allowNA ? ['不適用'] : []).map((v) => '<button type="button" data-v="' + v + '"' + (cur === v ? ' class="on"' : '') + '>' + v + '</button>').join('')
+    + '</span><input type="hidden" data-k="' + esc(k) + '" data-ynv="1" value="' + esc(cur) + '"></div>' + tipBox(k);
+}
+function ynClick(e) {
+  const b = e.target.closest('.yn .ynb button');
+  if (!b) return;
+  const row = b.closest('.yn'), inp = row.querySelector('input[data-ynv]');
+  inp.value = inp.value === b.dataset.v ? '' : b.dataset.v;   // 再點一次＝取消
+  row.querySelectorAll('.ynb button').forEach((x) => x.classList.toggle('on', x.dataset.v === inp.value));
+  formChanged();
+}
 const engRow = (e) => '<div class="card eng"><div class="row"><div>' + sel('能源種類', '能源種類', ENERGY, e['能源種類']) + '</div><div>' + sel('隔離方式', '隔離方式', ISO, e['隔離方式']) + '</div></div>'
   + '<div class="row"><div>' + txt('隔離點', '隔離點', e['隔離點']) + '</div><div>' + txt('鎖具編號', '鎖具編號', e['鎖具編號']) + '</div></div>' + txt('上鎖人', '上鎖人', e['上鎖人'])
   + '<input type="hidden" data-k="照片ID" value="' + esc(e['照片ID'] || '') + '">' + (e['照片ID'] ? '<p class="muted">📷 已有上鎖照片（存檔後保留）</p>' : '')
@@ -284,15 +319,19 @@ function formCollect() {
   $('app').querySelectorAll('[data-m]').forEach((el) => { const k = el.getAttribute('data-m'); data[k] = data[k] || []; if (el.checked) data[k].push(el.value); });
   data['作業人員'] = (data['作業人員'] || []).concat(String(data._others || '').split(/[、,，]/).map((x) => x.trim()).filter(Boolean));
   delete data._others;
+  const yv = {}, na = [];
+  $('app').querySelectorAll('input[data-ynv]').forEach((el) => { const k = el.getAttribute('data-k'); yv[k] = el.value; data[k] = el.value === '是'; if (el.value === '不適用') na.push(k); });
+  data['不適用項目'] = na;
   const energy = [...$('eng').children].map((c) => { const o = {}; c.querySelectorAll('[data-k]').forEach((el) => { o[el.getAttribute('data-k')] = el.value; }); o._el = c; return o; });
-  return { data: data, energy: energy };
+  return { data: data, energy: energy, yn: yv };
 }
 /** 送出前檢查（和伺服器簽署前檢核相同的填寫項目；簽名、氣體測定在許可單頁面做）。 */
 function formIssues() {
   const I = [];
   const add = (sec, el, msg) => I.push({ sec: sec, el: el, msg: msg });
   const val = (k) => String((formBox(k) || {}).value || '').trim();
-  const on = (k) => !!(formBox(k) && formBox(k).checked);
+  const on = (k) => { const el = formBox(k); return !!el && (el.type === 'checkbox' ? el.checked : el.value === '是'); };
+  const ynNeed = (sec, k, label) => { const el = formBox(k); if (!el || el.value === '是') return; add(sec, el.closest('.yn') || el, el.value === '否' ? '「' + label + '」選了「否」，做到後才能許可' : '「' + label + '」還沒回答'); };
   const mOf = (k) => [...$('app').querySelectorAll('[data-m="' + k + '"]')];
   const mlen = (k) => mOf(k).filter((x) => x.checked).length;
   ['廠區', '作業地點', '作業內容'].forEach((k) => { if (!val(k)) add('A', formBox(k), k + ' 未填'); });
@@ -308,7 +347,8 @@ function formIssues() {
   if (!mlen('危害項目')) add('C', mOf('危害項目')[0], '危害項目至少勾一項');
   if (!val('控制措施')) add('C', formBox('控制措施'), '控制措施未填');
   if (!on('運轉中作業')) {
-    [['停機及停止送料', '停機及停止送料'], ['殘壓已釋放', '殘壓已釋放／關斷／阻隔'], ['驗證無法啟動', '驗證無法啟動']].forEach((x) => { if (!on(x[0])) add('D', formBox(x[0]), '未確認「' + x[1] + '」'); });
+    [['停機及停止送料', '停機及停止送料'], ['殘壓已釋放', '殘壓已釋放／關斷／阻隔'], ['驗證無法啟動', '驗證無法啟動']].forEach((x) => ynNeed('D', x[0], x[1]));
+    { const el = formBox('防止落下物措施'); if (el && !el.value) add('D', el.closest('.yn'), '「防止落下物措施」還沒回答（用不到請選「不適用」）'); else if (el && el.value === '否') add('D', el.closest('.yn'), '「防止落下物措施」選了「否」：有落下風險要先做好措施，沒有請選「不適用」'); }
     if (!val('驗證人')) add('D', formBox('驗證人'), '驗證人未填');
     const rows = formCollect().energy.filter((e) => e['隔離點'] || e['能源種類'] || e['鎖具編號'] || e['上鎖人']);
     if (!rows.length) add('D', $('engAdd'), '能源隔離明細至少一列');
@@ -323,15 +363,15 @@ function formIssues() {
   if (on('進入局限空間')) {
     if (!val('空間編號')) add('F', formBox('空間編號'), '空間編號未填');
     if (on('缺氧危險作業') && !val('缺氧作業主管')) add('F', formBox('缺氧作業主管'), '缺氧作業主管未填');
-    if (!on('通風確認')) add('F', formBox('通風確認'), '未確認通風設備運轉');
+    ynNeed('F', '通風確認', '通風設備運轉');
     if (!val('連繫方式')) add('F', formBox('連繫方式'), '與外部連繫之設備及方法未填');
     if (!mlen('防護救援設備')) add('F', mOf('防護救援設備')[0], '防護及救援設備至少勾一項');
-    if (!on('入口公告已張貼')) add('F', formBox('入口公告已張貼'), '未確認入口公告已張貼');
+    ynNeed('F', '入口公告已張貼', '入口公告已張貼');
   }
   if (on('動火作業')) {
     if (!val('動火確認人')) add('G', formBox('動火確認人'), '動火指定確認人未填');
-    if (!on('可燃物移除')) add('G', formBox('可燃物移除'), '未確認可燃物移除');
-    if (!on('滅火器就位')) add('G', formBox('滅火器就位'), '未確認滅火器就位');
+    ynNeed('G', '可燃物移除', '可燃物移除');
+    ynNeed('G', '滅火器就位', '滅火器就位');
     if (!val('動火LEL')) add('G', formBox('動火LEL'), '動火 LEL 確認值未填');
   }
   if (!mlen('防護具')) add('H', mOf('防護具')[0], '防護具至少勾一項');
@@ -353,7 +393,7 @@ function formChanged() {
     if (!FORM) return;
     const c = formCollect();
     c.energy.forEach((e) => { delete e._el; });
-    try { localStorage.setItem(draftKey(FORM.id), JSON.stringify({ t: Date.now(), data: c.data, energy: c.energy })); } catch (e) { /* 無痕模式或空間不足：不暫存 */ }
+    try { localStorage.setItem(draftKey(FORM.id), JSON.stringify({ t: Date.now(), data: Object.assign({}, c.data, { _yn: c.yn }), energy: c.energy })); } catch (e) { /* 無痕模式或空間不足：不暫存 */ }
   }, 400);
 }
 function formJump(i) {
@@ -380,19 +420,19 @@ function editPermit(id) {
         + '<div class="row"><div>' + txt('預定開始', '預定開始', p['預定開始'], 'datetime-local') + '</div><div>' + txt('預定結束', '預定結束（許可期限）', p['預定結束'], 'datetime-local') + '</div></div>'
         + (staffNames.length ? grpLab('_workers', '作業人員') + multi('作業人員', staffNames, p['作業人員']) + txt('_others', '其他作業人員（承攬商等，用「、」分隔）', others.join('、'))
           : txt('_others', '作業人員（用「、」分隔）', others.join('、')) + tipBox('_workers'))
-        + '<div>' + chk('承攬商', '有承攬商', p['承攬商']) + '</div>'
+        + sw('承攬商', '有承攬商', p['承攬商'])
         + '<div class="row"><div>' + txt('承攬商名稱', '承攬商名稱', p['承攬商名稱']) + '</div><div>' + txt('承攬商現場負責人', '承攬商現場負責人', p['承攬商現場負責人']) + '</div></div>')
-      + secBox('B', '<p class="muted" style="margin:0">' + esc(HELP._B) + '</p>' + chk('維修作業', '維修作業（必勾）', true) + chk('運轉中作業', '運轉中作業', p['運轉中作業']) + chk('進入局限空間', '進入局限空間', p['進入局限空間']) + chk('動火作業', '動火作業', p['動火作業']))
+      + secBox('B', '<p class="muted" style="margin:0">' + esc(HELP._B) + '</p>' + sw('維修作業', '維修作業（必選）', true) + sw('運轉中作業', '運轉中作業', p['運轉中作業']) + sw('進入局限空間', '進入局限空間', p['進入局限空間']) + sw('動火作業', '動火作業', p['動火作業']))
       + secBox('C', grpLab('危害項目', '危害項目') + multi('危害項目', HAZ, p['危害項目']) + area('控制措施', '控制措施', p['控制措施']))
       + secBox('D', '<p class="muted" style="margin:0">' + esc(HELP._D) + '</p><div id="eng"></div><button class="btn sec" id="engAdd">＋ 加一列</button><br>'
-        + chk('停機及停止送料', '停機及停止送料', p['停機及停止送料']) + chk('殘壓已釋放', '殘壓已釋放／關斷／阻隔', p['殘壓已釋放'])
-        + chk('驗證無法啟動', '驗證無法啟動', p['驗證無法啟動']) + chk('防止落下物措施', '防止落下物措施', p['防止落下物措施']) + txt('驗證人', '驗證人', p['驗證人']))
+        + yn('停機及停止送料', '停機及停止送料', p) + yn('殘壓已釋放', '殘壓已釋放／關斷／阻隔', p)
+        + yn('驗證無法啟動', '驗證無法啟動', p) + txt('驗證人', '驗證人', p['驗證人']) + yn('防止落下物措施', '防止落下物措施', p, true))
       + secBox('E', '<p class="muted" style="margin:0">' + esc(HELP._E) + '</p>' + area('無法停機原因', '無法停機原因', p['無法停機原因']) + area('替代防護', '替代防護（護罩、護圍／足夠長度作業用具／安全機能裝置）', p['替代防護']) + txt('現場監督主管', '現場監督主管', p['現場監督主管']))
-      + secBox('F', lst('空間編號', '空間編號（可從清冊選，也可手填）', p['空間編號'], (OPT.lists || {}).spaces, 'spList') + chk('缺氧危險作業', '屬缺氧危險作業', p['缺氧危險作業']) + txt('缺氧作業主管', '缺氧作業主管', p['缺氧作業主管'])
-        + '<div>' + chk('通風確認', '通風設備運轉確認', p['通風確認']) + chk('入口公告已張貼', '入口公告已張貼', p['入口公告已張貼']) + '</div>'
+      + secBox('F', lst('空間編號', '空間編號（可從清冊選，也可手填）', p['空間編號'], (OPT.lists || {}).spaces, 'spList') + sw('缺氧危險作業', '屬缺氧危險作業', p['缺氧危險作業']) + txt('缺氧作業主管', '缺氧作業主管', p['缺氧作業主管'])
+        + yn('通風確認', '通風設備運轉中', p) + yn('入口公告已張貼', '入口公告已張貼', p)
         + txt('連繫方式', '與外部連繫之設備及方法', p['連繫方式']) + grpLab('防護救援設備', '防護及救援設備') + multi('防護救援設備', RESCUE, p['防護救援設備'])
         + '<p class="muted">氣體測定、進入人員與監視人員簽名，存檔後在許可單頁面登錄。</p>')
-      + secBox('G', '<p class="muted" style="margin:0">' + esc(HELP._G) + '</p>' + txt('動火確認人', '指定確認人', p['動火確認人']) + chk('可燃物移除', '可燃物移除', p['可燃物移除']) + chk('滅火器就位', '滅火器就位', p['滅火器就位']) + txt('動火LEL', 'LEL 確認值（%）', p['動火LEL'], 'number'))
+      + secBox('G', '<p class="muted" style="margin:0">' + esc(HELP._G) + '</p>' + txt('動火確認人', '指定確認人', p['動火確認人']) + yn('可燃物移除', '可燃物移除', p) + yn('滅火器就位', '滅火器就位', p) + txt('動火LEL', 'LEL 確認值（%）', p['動火LEL'], 'number'))
       + secBox('H', grpLab('防護具', '防護具') + multi('防護具', PPE, p['防護具']))
       + '<p class="muted">存檔後在許可單頁面請每位作業人員手寫簽名（周知），再由另一位現場主管簽名許可。說明中的法規條次待管理者核對。</p>'
       + '<button class="btn full" id="saveBtn">存檔</button><button class="btn sec full" id="cancelBtn">取消</button>';
@@ -421,7 +461,7 @@ function editPermit(id) {
       if (x && x.o2) { box('缺氧危險作業').checked = true; toast('清冊記載此空間屬缺氧危險作業，請指定缺氧作業主管'); }
     });
     sync();
-    if (!editPermit.bound) { $('app').addEventListener('input', formChanged); $('app').addEventListener('change', formChanged); editPermit.bound = true; }
+    if (!editPermit.bound) { $('app').addEventListener('input', formChanged); $('app').addEventListener('change', formChanged); $('app').addEventListener('click', ynClick); editPermit.bound = true; }
     formBadges();
     const firstMiss = SECS.find((x) => $('sec' + x[0]).style.display !== 'none' && FORM.issues.some((i) => i.sec === x[0]));
     if (firstMiss) $('sec' + firstMiss[0]).open = true;
@@ -470,51 +510,62 @@ const yes = (v) => (v ? '✅' : '—');
 const dt = (v) => String(v || '').replace('T', ' ');
 function drawPermit(d) {
   CUR = d;
-  const p = d.permit, c = d.can, s = d.summary;
+  const p = d.permit, c = d.can, s = d.summary, st = p['狀態'];
   const kv = (pairs) => '<div class="kv">' + pairs.filter((x) => x[1] !== '' && x[1] != null && !(Array.isArray(x[1]) && !x[1].length))
     .map((x) => '<div>' + esc(x[0]) + '</div><div>' + esc(Array.isArray(x[1]) ? x[1].join('、') : x[1]) + '</div>').join('') + '</div>';
+  // 2026.12.12_23.20：內容頁也改資料夾；預設只展開「現在要處理的那一區」
+  const dsec = (code, title, badge, body, open) => '<details class="sec" data-sec="' + code + '"' + (open ? ' open' : '') + '><summary><span>' + esc(title) + '</span><span class="sst">' + badge + '</span></summary><div class="sb">' + body + '</div></details>';
+  const live = st === '已許可' || st === '作業中';
+  const na = p['不適用項目'] || [];
   let h = '<button class="btn sec" onclick="go(\'#/\')">← 清單</button>'
-    + '<h2><span class="st st-' + esc(p['狀態']) + '">' + esc(p['狀態']) + '</span> ' + esc(p['許可單編號']) + (s.expired ? ' <span class="bad">已逾期，需退回重新簽署</span>' : '') + '</h2>'
+    + '<h2><span class="st st-' + esc(st) + '">' + esc(st) + '</span> ' + esc(p['許可單編號']) + (s.expired ? ' <span class="bad">已逾期，需退回重新簽署</span>' : '') + '</h2>'
     + '<div>' + s.types.map((t) => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>';
   if (d.problems.length) h += '<div class="prob"><b>許可簽署前還缺：</b><br>・' + d.problems.map(esc).join('<br>・') + '</div>';
-  h += '<h3>A 基本資料</h3>' + kv([['廠區', p['廠區']], ['設備', [p['設備編號'], p['設備名稱']].filter(Boolean).join(' ')], ['作業地點', p['作業地點']], ['作業內容', p['作業內容']],
-    ['作業說明', p['作業說明']], ['許可期限', dt(p['預定開始']) + ' ～ ' + dt(p['預定結束'])], ['申請人', p['申請人']], ['作業人員', p['作業人員']],
-    ['承攬商', p['承攬商'] ? (p['承攬商名稱'] + '（現場負責人 ' + p['承攬商現場負責人'] + '）') : '無']]);
-  h += '<h3>C 危害及控制措施</h3>' + kv([['危害項目', p['危害項目']], ['控制措施', p['控制措施']]]);
-  if (p['運轉中作業']) h += '<h3>E 運轉中作業</h3>' + kv([['無法停機原因', p['無法停機原因']], ['替代防護', p['替代防護']], ['現場監督主管', p['現場監督主管']]]);
+  h += dsec('A', 'A 基本資料', esc([p['廠區'], p['設備名稱'] || p['設備編號']].filter(Boolean).join('・')),
+    kv([['廠區', p['廠區']], ['設備', [p['設備編號'], p['設備名稱']].filter(Boolean).join(' ')], ['作業地點', p['作業地點']], ['作業內容', p['作業內容']],
+      ['作業說明', p['作業說明']], ['許可期限', dt(p['預定開始']) + ' ～ ' + dt(p['預定結束'])], ['申請人', p['申請人']], ['作業人員', p['作業人員']],
+      ['承攬商', p['承攬商'] ? (p['承攬商名稱'] + '（現場負責人 ' + p['承攬商現場負責人'] + '）') : '無']]), false);
+  h += dsec('C', 'C 危害及控制措施', (p['危害項目'] || []).length + ' 項危害', kv([['危害項目', p['危害項目']], ['控制措施', p['控制措施']]]), false);
+  if (p['運轉中作業']) h += dsec('E', 'E 運轉中作業', '', kv([['無法停機原因', p['無法停機原因']], ['替代防護', p['替代防護']], ['現場監督主管', p['現場監督主管']]]), false);
   else {
-    h += '<h3>D 能源隔離及上鎖</h3>' + kv([['停機停止送料', yes(p['停機及停止送料'])], ['殘壓釋放', yes(p['殘壓已釋放'])], ['驗證無法啟動', yes(p['驗證無法啟動']) + ' ' + (p['驗證人'] || '')], ['防止落下物', yes(p['防止落下物措施'])]]);
-    h += '<table><tr><th>能源</th><th>隔離點</th><th>鎖具</th><th>上鎖人</th><th>照片</th><th>解鎖</th></tr>' + d.energy.map((e) => '<tr><td>' + esc(e['能源種類']) + '<br><span class="muted">' + esc(e['隔離方式']) + '</span></td><td>' + esc(e['隔離點']) + '</td><td>' + esc(e['鎖具編號']) + '</td><td>' + esc(e['上鎖人']) + '</td><td>'
+    const locked = d.energy.filter((e) => !e['解鎖人']).length;
+    let b = kv([['停機停止送料', yes(p['停機及停止送料'])], ['殘壓釋放', yes(p['殘壓已釋放'])], ['驗證無法啟動', yes(p['驗證無法啟動']) + ' ' + (p['驗證人'] || '')],
+      ['防止落下物', na.indexOf('防止落下物措施') >= 0 ? '不適用' : yes(p['防止落下物措施'])]]);
+    b += '<table><tr><th>能源</th><th>隔離點</th><th>鎖具</th><th>上鎖人</th><th>照片</th><th>解鎖</th></tr>' + d.energy.map((e) => '<tr><td>' + esc(e['能源種類']) + '<br><span class="muted">' + esc(e['隔離方式']) + '</span></td><td>' + esc(e['隔離點']) + '</td><td>' + esc(e['鎖具編號']) + '</td><td>' + esc(e['上鎖人']) + '</td><td>'
       + (/^data:image\/jpeg;base64,/.test(e['照片縮圖'] || '') ? '<img class="ph" src="' + esc(e['照片縮圖']) + '" onclick="photoView(this.src)">' : '')
       + (c.photo && !e['解鎖人'] ? '<br><button class="btn sec" onclick="photoPick(' + e._row + ')">📷' + (e['照片縮圖'] ? ' 重拍' : ' 拍照') + '</button>' : '') + '</td><td>'
       + (e['解鎖人'] ? esc(e['解鎖人']) + '<br><span class="muted">' + esc(e['解鎖時間']) + '</span>' : (c.unlock ? '<button class="btn sec" onclick="unlock(' + e._row + ')">解鎖</button>' : '🔒')) + '</td></tr>').join('') + '</table>';
+    const badge = !d.energy.length ? '' : (locked ? (st === '已結束' || st === '作廢' ? '' : '🔒 ' + locked + ' 個未解鎖') : '✅ 已全部解鎖');
+    h += dsec('D', 'D 能源隔離及上鎖', badge, b, live && locked > 0);
   }
   if (p['進入局限空間']) {
-    h += '<h3>F 局限空間</h3>' + kv([['空間編號', p['空間編號']], ['缺氧危險作業', p['缺氧危險作業'] ? '是（主管 ' + p['缺氧作業主管'] + '）' : '否'], ['通風確認', yes(p['通風確認'])],
+    const inside = d.roll.filter((r) => !r['離開時間']);
+    let b = kv([['空間編號', p['空間編號']], ['缺氧危險作業', p['缺氧危險作業'] ? '是（主管 ' + p['缺氧作業主管'] + '）' : '否'], ['通風確認', yes(p['通風確認'])],
       ['入口公告', yes(p['入口公告已張貼'])], ['連繫方式', p['連繫方式']], ['防護救援設備', p['防護救援設備']]]);
     const L = OPT.limits;
-    h += '<p class="muted">判定基準：O₂ ≥ ' + esc(L.O2) + '%；LEL &lt; ' + esc(L.LEL === '' ? '【未設定】' : L.LEL) + '%' + (L.CO !== '' ? '；CO &lt; ' + esc(L.CO) + 'ppm' : '') + (L.H2S !== '' ? '；H₂S &lt; ' + esc(L.H2S) + 'ppm' : '') + '</p>';
-    h += '<table><tr><th>時間</th><th>O₂</th><th>LEL</th><th>CO</th><th>H₂S</th><th>判定</th><th>測定人</th></tr>' + d.gas.map((g) => '<tr><td>' + esc(g['測定時間']) + '</td><td>' + esc(g['O2(%)']) + '</td><td>' + esc(g['LEL(%)']) + '</td><td>' + esc(g['CO(ppm)']) + '</td><td>' + esc(g['H2S(ppm)']) + '</td><td class="' + (g['判定'] === '合格' ? 'good' : 'bad') + '">' + esc(g['判定']) + '</td><td>' + esc(g['測定人']) + '</td></tr>').join('') + '</table>';
-    if (c.gas) h += '<button class="btn sec" onclick="gasForm()">＋ 氣體測定</button>';
-    h += '<h3>進出點名</h3><table><tr><th>姓名</th><th>所屬</th><th>進入</th><th>離開</th></tr>' + d.roll.map((r) => '<tr><td>' + esc(r['姓名']) + '</td><td>' + esc(r['所屬']) + '</td><td>' + esc(r['進入時間']) + '</td><td>'
+    b += '<p class="muted">判定基準：O₂ ≥ ' + esc(L.O2) + '%；LEL &lt; ' + esc(L.LEL === '' ? '【未設定】' : L.LEL) + '%' + (L.CO !== '' ? '；CO &lt; ' + esc(L.CO) + 'ppm' : '') + (L.H2S !== '' ? '；H₂S &lt; ' + esc(L.H2S) + 'ppm' : '') + '</p>';
+    b += '<table><tr><th>時間</th><th>O₂</th><th>LEL</th><th>CO</th><th>H₂S</th><th>判定</th><th>測定人</th></tr>' + d.gas.map((g) => '<tr><td>' + esc(g['測定時間']) + '</td><td>' + esc(g['O2(%)']) + '</td><td>' + esc(g['LEL(%)']) + '</td><td>' + esc(g['CO(ppm)']) + '</td><td>' + esc(g['H2S(ppm)']) + '</td><td class="' + (g['判定'] === '合格' ? 'good' : 'bad') + '">' + esc(g['判定']) + '</td><td>' + esc(g['測定人']) + '</td></tr>').join('') + '</table>';
+    if (c.gas) b += '<button class="btn sec" onclick="gasForm()">＋ 氣體測定</button>';
+    b += '<h3>進出點名</h3><table><tr><th>姓名</th><th>所屬</th><th>進入</th><th>離開</th></tr>' + d.roll.map((r) => '<tr><td>' + esc(r['姓名']) + '</td><td>' + esc(r['所屬']) + '</td><td>' + esc(r['進入時間']) + '</td><td>'
       + (r['離開時間'] ? esc(r['離開時間']) : (c.roll ? '<button class="btn ok" onclick="rollOut(' + r._row + ')">離開</button>' : '<span class="bad">在內</span>')) + '</td></tr>').join('') + '</table>';
     if (c.roll) {
-      const inside = d.roll.filter((r) => !r['離開時間']).map((r) => r['姓名']);
-      const can = d.signs.filter((x) => x.type === '進入人員' && inside.indexOf(x.name) < 0);
-      h += can.length ? '<div class="row"><select id="rollName">' + can.map((x) => '<option>' + esc(x.name) + '</option>').join('') + '</select><button class="btn" onclick="rollIn()">登記進入</button></div>' : '<p class="muted">（沒有可登記進入的許可進入人員）</p>';
+      const inNames = inside.map((r) => r['姓名']);
+      const can = d.signs.filter((x) => x.type === '進入人員' && inNames.indexOf(x.name) < 0);
+      b += can.length ? '<div class="row"><select id="rollName">' + can.map((x) => '<option>' + esc(x.name) + '</option>').join('') + '</select><button class="btn" onclick="rollIn()">登記進入</button></div>' : '<p class="muted">（沒有可登記進入的許可進入人員）</p>';
     }
+    h += dsec('F', 'F 局限空間', '測定 ' + d.gas.length + ' 筆' + (inside.length ? '・<span class="bad">在內 ' + inside.length + ' 人</span>' : ''), b, live || (st === '申請中' && c.gas));
   }
-  if (p['動火作業']) h += '<h3>G 動火</h3>' + kv([['確認人', p['動火確認人']], ['可燃物移除', yes(p['可燃物移除'])], ['滅火器就位', yes(p['滅火器就位'])], ['LEL 確認值', p['動火LEL'] === '' ? '' : p['動火LEL'] + '%']]);
-  h += '<h3>H 防護具</h3>' + kv([['防護具', p['防護具']]]);
-  h += '<h3>I 簽名</h3><table><tr><th>類型</th><th>姓名</th><th>所屬</th><th>簽名</th></tr>' + d.signs.map((x) => '<tr><td>' + esc(x.type) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.org) + '</td><td>' + (/^data:image\/png;base64,/.test(x.img) ? '<img class="sigimg" src="' + esc(x.img) + '">' : '') + '<br><span class="muted">' + esc(x.time) + '</span></td></tr>').join('') + '</table>';
-  if (c.signPad) h += '<button class="btn sec" onclick="signForm()">＋ 手寫簽名</button>';
-  h += kv([['許可簽署', p['許可簽署人'] ? p['許可簽署人'] + '　' + dt(p['許可簽署時間']) : '尚未簽署']]);
-  if (c.signSelf) h += '<p class="muted">你是這張單的申請人，不能自己簽署許可；請由另一位具簽署權限的主管簽署。</p>';
-  if (p['狀態'] === '已結束') h += '<h3>J 結案</h3>' + kv([['結束時間', dt(p['結束時間'])], ['結案主管', p['結案主管']], ['異常說明', p['異常說明'] || '無']]);
-  // 第 3 階段：PDF
-  h += '<h3>PDF</h3><div><button class="btn sec" onclick="dlPdf()">下載 PDF（目前內容）</button>'
+  if (p['動火作業']) h += dsec('G', 'G 動火', '', kv([['確認人', p['動火確認人']], ['可燃物移除', yes(p['可燃物移除'])], ['滅火器就位', yes(p['滅火器就位'])], ['LEL 確認值', p['動火LEL'] === '' ? '' : p['動火LEL'] + '%']]), false);
+  h += dsec('H', 'H 防護具', (p['防護具'] || []).length + ' 項', kv([['防護具', p['防護具']]]), false);
+  let si = '<table><tr><th>類型</th><th>姓名</th><th>所屬</th><th>簽名</th></tr>' + d.signs.map((x) => '<tr><td>' + esc(x.type) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.org) + '</td><td>' + (/^data:image\/png;base64,/.test(x.img) ? '<img class="sigimg" src="' + esc(x.img) + '">' : '') + '<br><span class="muted">' + esc(x.time) + '</span></td></tr>').join('') + '</table>';
+  if (c.signPad) si += '<button class="btn sec" onclick="signForm()">＋ 手寫簽名</button>';
+  si += kv([['許可簽署', p['許可簽署人'] ? p['許可簽署人'] + '　' + dt(p['許可簽署時間']) : '尚未簽署']]);
+  if (c.signSelf) si += '<p class="muted">你是這張單的申請人，不能自己簽署許可；請由另一位具簽署權限的主管簽署。</p>';
+  h += dsec('I', 'I 周知及許可簽署', '簽名 ' + d.signs.length + ' 筆' + (p['許可簽署人'] ? '・已許可' : ''), si, st === '申請中');
+  if (st === '已結束') h += dsec('J', 'J 結案', esc(dt(p['結案時間'])), kv([['結束時間', dt(p['結束時間'])], ['結案主管', p['結案主管']], ['異常說明', p['異常說明'] || '無']]), false);
+  h += dsec('P', 'PDF', p['PDF連結'] ? '已存檔' : '尚未存檔', '<div><button class="btn sec" onclick="dlPdf()">下載 PDF（目前內容）</button>'
     + (c.pdf ? '<button class="btn sec" onclick="makePdf()">存檔一份到雲端硬碟</button>' : '') + '</div>'
-    + '<p class="muted">' + (p['PDF連結'] ? '已存檔（許可、結案、作廢時都會自動再存一份）' : '尚未存檔；許可、結案、作廢時自動存檔') + '</p>';
+    + '<p class="muted">' + (p['PDF連結'] ? '已存檔（許可、結案、作廢時都會自動再存一份）' : '尚未存檔；許可、結案、作廢時自動存檔') + '</p>', false);
   h += '<div style="margin-top:14px">'
     + (c.edit ? '<button class="btn" onclick="go(\'#/edit/' + encodeURIComponent(p['許可單編號']) + '\')">修改</button>' : '')
     + (c.sign ? '<button class="btn ok" onclick="doSign()"' + (d.problems.length ? ' disabled' : '') + '>許可簽署（手寫簽名）</button>' : '')
