@@ -213,7 +213,7 @@ const engRow = (e) => '<div class="card eng"><div class="row"><div>' + sel('能�
 
 function editPermit(id) {
   const draw = (p, energy) => {
-    const staffNames = (OPT.staff || []).map((s) => (typeof s === 'string' ? s : s.name));   // 只有內部員工拿得到名單
+    const staffNames = [...new Set((OPT.staff || []).map((s) => (typeof s === 'string' ? s : s.name)))];   // 只有內部員工拿得到名單
     const others = (p['作業人員'] || []).filter((n) => staffNames.indexOf(n) < 0);
     $('app').innerHTML = '<h2>' + (id ? '修改 ' + esc(id) : '開立許可單') + '</h2>'
       + '<h3>A 基本資料</h3>' + sel('廠區', '廠區', SITES, p['廠區'])
