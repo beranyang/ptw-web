@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.31_21.40 -->
+<!-- Version: 2027.01.01_06.50 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -121,7 +121,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2027.01.01_00.10';
+const VERSION = '2027.01.01_06.50';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -458,7 +458,9 @@ const sel = (k, label, opts, v) => lab(k, label) + '<select data-k="' + esc(k) +
 const lst = (k, label, v, list, id) => lab(k, label) + '<input type="text" list="' + id + '" data-k="' + esc(k) + '" value="' + esc(v == null ? '' : v) + '" autocomplete="off">'
   + '<datalist id="' + id + '">' + (list || []).map((x) => '<option value="' + esc(x.code) + '">' + esc([x.name, x.site, x.place].filter(Boolean).join('｜')) + '</option>').join('') + '</datalist>';
 const chk = (k, label, v) => '<span class="chkw"><label class="chk"><input type="checkbox" data-k="' + esc(k) + '"' + (v ? ' checked' : '') + '>' + esc(label || k) + '</label>' + tipBtn(k) + '</span>' + tipBox(k);
-const multi = (k, opts, vals) => opts.map((o) => '<label class="chip"><input type="checkbox" data-m="' + esc(k) + '" value="' + esc(o) + '"' + ((vals || []).indexOf(o) >= 0 ? ' checked' : '') + '>' + esc(o) + '</label>').join('');
+/** 名稱裡有頓號的選項（物體落下、墜落），存進試算表再讀回來會拆成兩個，要合起來看。 */
+const picked = (L, o) => L.indexOf(o) >= 0 || o.split('、').every((x) => L.indexOf(x) >= 0);
+const multi = (k, opts, vals) => opts.map((o) => '<label class="chip"><input type="checkbox" data-m="' + esc(k) + '" value="' + esc(o) + '"' + (picked(vals || [], o) ? ' checked' : '') + '>' + esc(o) + '</label>').join('');
 const grpLab = (k, label) => lab(k, label);
 // 承攬商卡片（2026.12.12_23.40：可加多家）；欄位用 data-c，不併進主表 data
 const conRow = (c, i) => '<div class="card eng con"><b class="muted">承攬商 <span class="conNo">' + (i + 1) + '</span></b>'
