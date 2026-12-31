@@ -121,7 +121,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.31_21.40';
+const VERSION = '2027.01.01_00.10';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -134,18 +134,41 @@ const DEVICE_KEY = (() => {
   try { let k = localStorage.getItem('deviceKey_v1'); if (!k) { k = gen(); localStorage.setItem('deviceKey_v1', k); } return k; } catch (e) { return ''; }
 })();
 
+// 最多等這麼久：手機切走再回來時，有時連線斷了卻不會通知，不能一直停在「讀取中」、按鈕鎖著
+let WAIT = { read: 60000, write: 90000, photo: 180000 };
+// 只讀不寫的功能；沒列在這裡的一律當作會寫入（沒等到回覆時，後端可能已經存好了）
+const READS = /^(getBootstrapData|ptwOptions|ptwHome|ptwList|ptwFindAll|ptwGet|ptwPdfDownload|ptwRiskPdf|raList|raGet|raPdf|authGoogleLogin|gLogout)$/;
+/** 沒等到後端的回覆時丟出的錯誤：lost＝連線問題；unsure＝不確定有沒有存進去（fail() 會問要不要先重新讀取）。 */
+function lostErr(fn, args, why, notSent) {
+  const read = READS.test(fn), isNew = fn === 'ptwSave' && !args[1];
+  const say = read ? '請再試一次。' : notSent ? '還沒有送出，填的內容還在，接上網路後再按一次。'
+    : '可能已經存進去了，先' + (isNew ? '回首頁看有沒有這張' : '重新讀取看有沒有') + '，再決定要不要重送。';
+  return Object.assign(new Error(why + '，' + say), { lost: true, late: /^等太久/.test(why), unsure: !read && !notSent });
+}
 function post(fn, args) {
   if (!CFG.api) return Promise.reject(new Error('網頁設定錯誤：找不到後端網址'));
-  return fetch(CFG.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow' })
-    .then((r) => { if (!r.ok) throw new Error('連線失敗（' + r.status + '）'); return r.json(); })
-    .then((o) => { if (!o || !o.ok) throw new Error((o && o.error) || '後端沒有回應'); return o.data; });
+  const stop = new AbortController(), off = navigator.onLine === false, read = READS.test(fn);
+  const timer = setTimeout(() => stop.abort(), read ? WAIT.read : /^ptwAdd(Photo|Cert)$/.test(fn) ? WAIT.photo : WAIT.write);
+  const lost = (why, notSent) => { throw lostErr(fn, args, stop.signal.aborted ? '等太久沒有回應' : why, notSent && !stop.signal.aborted); };
+  return fetch(CFG.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow', signal: stop.signal })
+    .catch(() => lost(read ? '連不上，請檢查網路' : off ? '現在沒有網路' : '連線中斷', off))
+    .then((r) => (r.ok ? r.json().catch(() => lost('後端傳回來的內容不完整')) : lost('連線失敗（' + r.status + '）')))
+    .then((o) => { if (!o || !o.ok) throw new Error((o && o.error) || '後端沒有回應'); return o.data; })
+    .finally(() => clearTimeout(timer));
 }
 const call = (fn, ...args) => post(fn, [DEVICE_KEY].concat(args));
 function toast(t) { const n = $('toast'); n.textContent = t; n.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { n.style.display = 'none'; }, 3500); }
 function fail(e) {
   const msg = String((e && e.message) || e);
   if (msg.indexOf(REAUTH) >= 0) { ME = null; showLogin(msg.replace(REAUTH, '').replace('請先用 Google 登入。', ''), false); return; }
+  if (e && e.unsure && ME) { if (confirm(msg + '\n\n按「確定」：現在就去看（填到一半的內容會留在這支手機）\n按「取消」：留在這一頁')) lookAgain(); return; }
   alert(msg);
+}
+/** 不確定有沒有存進去：開新單 → 回首頁看有沒有這張；修改 → 打開那張單；其他 → 重新讀取這一頁。 */
+function lookAgain() {
+  const m = location.hash.match(/^#\/edit\/(.+)$/);
+  if (location.hash === '#/new') { TAB = 'own'; go('#/'); return; }   // 「你申請的」一定看得到剛開的
+  go(m ? '#/p/' + m[1] : location.hash);
 }
 function busy(on) { document.querySelectorAll('#app button, #mbox button').forEach((b) => { b.disabled = on; }); }
 function run(p, ok) { busy(true); return p.then((d) => { busy(false); ok(d); }, (e) => { busy(false); fail(e); }); }
@@ -212,10 +235,10 @@ window.addEventListener('storage', (ev) => { if (ev.key === 'ptwLoginDone' && !M
  *  這台裝置上次有成功打開才先拿（ptwSeen）；沒登入的拿了也沒用。 */
 const PRE = {};
 function preload() {
-  const get = (fn, arg) => { PRE[fn + '|' + arg] = call(fn, arg).then((d) => ({ d: d }), () => null); }, h = location.hash, m = h.match(/^#\/p\/(.+)$/);
+  const get = (fn, arg) => { PRE[fn + '|' + arg] = call(fn, arg).then((d) => ({ d: d }), (e) => (e.late ? { e: e } : null)); }, h = location.hash, m = h.match(/^#\/p\/(.+)$/);
   try { if (!localStorage.getItem('ptwSeen')) return; if (m) get('ptwGet', decodeURIComponent(m[1])); else if (!/^#\/(new|edit|ra)/.test(h)) get('ptwHome'); } catch (e) { /* 無痕模式、網址不對：照舊 */ }
 }
-const pcall = (fn, arg) => { const k = fn + '|' + arg, p = PRE[k]; delete PRE[k]; return p ? p.then((r) => (r ? r.d : call(fn, arg))) : call(fn, arg); };
+const pcall = (fn, arg) => { const k = fn + '|' + arg, p = PRE[k]; delete PRE[k]; return p ? p.then((r) => { if (r && r.e) throw r.e; return r ? r.d : call(fn, arg); }) : call(fn, arg); };   // 先拿的那次已經等太久：直接說，不再等一輪
 function boot() {
   $('app').innerHTML = '<p class="muted">讀取中…</p>';
   preload();
@@ -224,6 +247,7 @@ function boot() {
     $('who').textContent = ME.name;
     $('logout').style.display = '';
     try { localStorage.setItem('ptwSeen', '1'); } catch (e) { /* 無痕模式 */ }
+    draftClean();
     route();
     Object.keys(PRE).forEach((k) => { delete PRE[k]; });   // 沒用到的丟掉，之後都重新讀
   }, (e) => {
@@ -571,8 +595,21 @@ function copyPermit() {
   COPY = { p: o, energy: (CUR.energy || []).map((e) => ({ 能源種類: e['能源種類'], 隔離方式: e['隔離方式'], 隔離點: e['隔離點'] })) };
   go('#/new');
 }
-const draftKey = (id) => 'ptwDraft_' + (id || 'new');
-function draftGet(id) { try { return JSON.parse(localStorage.getItem(draftKey(id)) || 'null'); } catch (e) { return null; } }
+// 草稿分人存（同一支手機換人登入，看不到前一個人的），只留 7 天。登入過期後同一個人再登入，草稿還在。
+const DRAFT_KEEP = 7 * 86400000;
+const draftKey = (id) => 'ptwDraft_@' + (ME ? ME.name : '') + '@' + (id || 'new');
+function draftGet(id) { try { const d = JSON.parse(localStorage.getItem(draftKey(id)) || 'null'); return d && Date.now() - d.t < DRAFT_KEEP ? d : null; } catch (e) { return null; } }
+/** 登入成功後清一次：沒有寫是誰的舊草稿、超過 7 天的都刪掉。風險評估的草稿原本沒記時間，第一次遇到就從現在起算。 */
+function draftClean() {
+  try {
+    Object.keys(localStorage).filter((k) => /^(ptwDraft_|raDraft_)/.test(k)).forEach((k) => {
+      let d = null; try { d = JSON.parse(localStorage.getItem(k)); } catch (e) { /* 壞掉的：刪 */ }
+      const ra = k.indexOf('raDraft_') === 0;
+      if (ra && d && !d.t) { d.t = Date.now(); localStorage.setItem(k, JSON.stringify(d)); return; }
+      if (!d || !(Date.now() - d.t < DRAFT_KEEP) || (!ra && k.indexOf('ptwDraft_@') !== 0)) localStorage.removeItem(k);
+    });
+  } catch (e) { /* 無痕模式 */ }
+}
 function draftDel(id) { try { localStorage.removeItem(draftKey(id)); } catch (e) { /* 無痕模式 */ } }
 function draftClearAll() { try { Object.keys(localStorage).filter((k) => /^(ptwDraft_|raDraft_)/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* 無痕模式 */ } }
 
@@ -710,8 +747,8 @@ function formBadges() {
 function formChanged() {
   clearTimeout(formChanged.h);
   formChanged.h = setTimeout(() => {
+    if (!FORM || !ME) return;   // 登入過期、畫面已經換成登入頁：不要拿空白蓋掉草稿
     formBadges();
-    if (!FORM) return;
     const c = formCollect();
     c.energy.forEach((e) => { delete e._el; });
     try { localStorage.setItem(draftKey(FORM.id), JSON.stringify({ t: Date.now(), data: Object.assign({}, c.data, { _yn: c.yn, _cons: c.cons.map((x) => ({ name: x['承攬商名稱'], lead: x['現場負責人'], workers: x['作業人員'] })) }), energy: c.energy })); } catch (e) { /* 無痕模式或空間不足：不暫存 */ }
@@ -1142,7 +1179,7 @@ function raOpen(d) {
   if (v && v.rev === d.rev && v.who === ME.name) { RA.items = v.items; RA.with = v.with || ''; RA.edit = d.can.fill; toast('已帶回上次沒存檔的內容'); } else if (v) raDraft(d.id, null);
   raDraw();
 }
-const raDirty = () => { raDraft(RA.d.id, { rev: RA.d.rev, who: ME.name, items: RA.items, with: RA.with }); };
+const raDirty = () => { raDraft(RA.d.id, { t: Date.now(), rev: RA.d.rev, who: ME.name, items: RA.items, with: RA.with }); };
 /** 開始改。clear＝重新評估：每一項都要重看，上次補過的說明清掉（評估紀錄裡有）。 */
 function raStart(clear) {
   if (!clear && RA.d.can.review && !confirm('你改了內容，就要換另一位主管審核。確定要改？')) return;
