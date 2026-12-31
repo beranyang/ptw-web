@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.31_09.24 -->
+<!-- Version: 2026.12.31_09.41 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -121,7 +121,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.31_09.24';
+const VERSION = '2026.12.31_09.41';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -341,12 +341,14 @@ function oldLoad() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ME && HOME && $('home') && Date.now() - HOME.at > 60000) homeLoad(); });   // 切回來時自動更新
 
+/** 這台裝置上填到一半、還沒存檔的新單。只打開過表單、還沒填設備地點說明的不算。 */
+function homeDraft() { const d = draftGet(''); return d && d.data && ['設備編號', '設備名稱', '作業地點', '作業說明'].some((k) => String(d.data[k] || '').trim()) ? d : null; }
 function homeDraw() {
   const box = $('home');
   if (!box) return;
-  const R = HOME ? HOME.rows : [], hit = findMatch(FIND), dft = canNew() ? draftGet('') : null, wait = (riskDb().jobs || []).filter((j) => j.mine).length;
+  const R = HOME ? HOME.rows : [], hit = findMatch(FIND), dft = canNew() ? homeDraft() : null, wait = (riskDb().jobs || []).filter((j) => j.mine).length;
   const L = { turn: R.filter((r) => r.turn), own: R.filter((r) => r.mine), all: R };
-  const n = { turn: L.turn.length + (dft && dft.data ? 1 : 0) + (wait ? 1 : 0), own: L.own.length, all: R.length, old: HOME ? HOME.done : -1 };
+  const n = { turn: L.turn.length + (dft ? 1 : 0) + (wait ? 1 : 0), own: L.own.length, all: R.length, old: HOME ? HOME.done : -1 };
   if (HOME && !TAB) TAB = HOME.plain ? 'all' : n.turn || !n.own ? 'turn' : 'own';   // 一打開：有輪到你的先看，沒有就看自己申請的
   const on = hit ? '' : TAB;
   putHtml($('tb'), TABS.map(([k, t]) => '<button role="tab" data-t="' + k + '" aria-selected="' + (k === on) + '"><span>' + (k === on ? '📂' : '📁') + (HOME && n[k] >= 0 ? '<i' + (k === 'turn' && n[k] ? ' class="hot"' : '') + '>' + n[k] + '</i>' : '') + '</span>' + t + '</button>').join(''));
@@ -355,7 +357,7 @@ function homeDraw() {
   if (hit) { putHtml(box, bad + homeFind(hit, R)); return; }
   if (TAB === 'old') { putHtml(box, bad + homeOld()); return; }
   if (!HOME) { putHtml(box, bad ? bad + '<div class="fd"><button class="btn sec" onclick="homeLoad()">再試一次</button></div>' : reading); return; }
-  const todo = TAB !== 'turn' ? '' : (dft && dft.data ? todoCard('#/new', [dft.data['設備名稱'] || dft.data['設備編號'], dft.data['作業地點']].filter(Boolean).join('・') || '新的許可單', '填到一半，還沒存檔', '只在這支手機看得到　' + new Date(dft.t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : '')
+  const todo = TAB !== 'turn' ? '' : (dft ? todoCard('#/new', [dft.data['設備名稱'] || dft.data['設備編號'], dft.data['作業地點']].filter(Boolean).join('・') || '新的許可單', '填到一半，還沒存檔', '只在這支手機看得到　' + new Date(dft.t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : '')
     + (wait ? todoCard('#/ra', '日常作業風險評估', '等你審核（' + wait + ' 項）') : '');
   putHtml(box, bad + (todo + L[TAB].map(homeCard).join('') || '<p class="mt">' + { turn: HOME.plain ? '系統正在更新，先看「進行中」。' : '✅ 現在沒有輪到你的事。', own: '你沒有還沒結束的許可單。', all: '現在沒有進行中的許可單。' }[TAB] + '</p>'));
 }
