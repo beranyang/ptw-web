@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.31_09.41 -->
+<!-- Version: 2026.12.31_21.40 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -121,7 +121,7 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.31_09.41';
+const VERSION = '2026.12.31_21.40';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
@@ -974,9 +974,9 @@ const pid = () => CUR.permit['許可單編號'];
 function act(fn, ...a) { run(call(fn, pid(), ...a), drawPermit); }
 function unlock(row) {
   const e = (CUR.energy || []).find((x) => x._row === row) || {};
-  if (String(e['上鎖人'] || '').trim() === ME.name) { if (confirm('確定登記解除這個鎖？（請先實際移除自己的鎖具）')) act('ptwUnlock', row, ''); return; }
+  if (String(e['上鎖人'] || '').trim() === ME.name) { if (confirm('確定登記解除這個鎖？（請先實際移除自己的鎖具）')) act('ptwUnlock', row, '', e._key); return; }
   const why = prompt('代為解除 ' + (e['上鎖人'] || '他人') + ' 的鎖，請填原因（例如上鎖人已離廠，已確認人員安全及設備狀態）：');
-  if (why && why.trim()) act('ptwUnlock', row, why.trim());
+  if (why && why.trim()) act('ptwUnlock', row, why.trim(), e._key);
 }
 function rollIn() { act('ptwRoll', 'in', $('rollName').value); }
 function rollOut(row) { act('ptwRoll', 'out', row); }
@@ -1309,13 +1309,14 @@ function photoShrink(file) {
   });
 }
 function photoPick(row) {
+  const key = ((CUR.energy || []).find((x) => x._row === row) || {})._key;   // 按下當時看到的鎖
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
   inp.onchange = () => {
     const f = inp.files && inp.files[0];
     if (!f) return;
     toast('照片處理中…');
-    photoShrink(f).then(([full, thumb]) => run(call('ptwAddPhoto', pid(), row, full, thumb), (d) => { toast('已存上鎖照片'); drawPermit(d); }), fail);
+    photoShrink(f).then(([full, thumb]) => run(call('ptwAddPhoto', pid(), row, full, thumb, key), (d) => { toast('已存上鎖照片'); drawPermit(d); }), fail);
   };
   inp.click();
 }
