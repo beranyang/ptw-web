@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Version: 2026.12.31_05.40 -->
+<!-- Version: 2026.12.31_09.24 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -25,10 +25,17 @@
   .tag { display: inline-block; padding: 1px 8px; margin: 2px 4px 2px 0; border-radius: 12px; background: #e3f2fd; color: #0d47a1; font-size: 13px; }
   .st { display: inline-block; padding: 1px 8px; border-radius: 12px; font-size: 13px; color: #fff; background: #757575; }
   .st-申請中 { background: #ef6c00; } .st-已許可 { background: #1565c0; } .st-作業中 { background: #2e7d32; } .st-已結束 { background: #616161; } .st-作廢 { background: #9e9e9e; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-  .tabs button { flex: 1; padding: 8px; border: 1px solid #cfd8dc; background: #fff; border-radius: 8px; font-size: 15px; }
-  .tabs button.on { background: #1565c0; color: #fff; border-color: #1565c0; }
   .item { cursor: pointer; }
+  a.item { display: block; color: inherit; text-decoration: none; padding: 11px 14px; border-top: 1px solid #e6eaed; -webkit-tap-highlight-color: rgba(0,0,0,.06); } a.item:active { background: #f1f5f9; }
+  a.item.turn { border-left: 6px solid #ef6c00; padding-left: 10px; } .ct { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; } .ct b { font-size: 17px; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; } .ct .st { flex-shrink: 0; margin-top: 2px; }
+  .cn { margin: 3px 0; color: #37474f; } .turn .cn { font-weight: 600; font-size: 17px; color: #bf360c; } .cn.late { color: #c62828; } .cm { color: #666; font-size: 14px; display: flex; flex-wrap: wrap; column-gap: 12px; } .cm .tag { margin: 0; }
+  .ct .st { color: #455a64; background: #eceff1; } .ct .st-申請中 { color: #9a4a00; background: #fff3e0; } .ct .st-已許可 { color: #0d47a1; background: #e3f2fd; } .ct .st-作業中 { color: #1b5e20; background: #e8f5e9; }
+  #app:has(#home) { background: none; box-shadow: none; padding: 0; } #hr { font-size: 14px; } #home { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; } #home > .item:first-child { border-top: 0; } #home .cn { overflow-wrap: anywhere; }
+  #tb { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px 0; background: #f5f6f8; }
+  #tb button { padding: 5px 0 6px; border: 1px solid #d5dce1; border-radius: 10px; background: #e9eef2; color: #455a64; font: inherit; font-size: 14px; line-height: 1.35; cursor: pointer; }
+  #tb button[aria-selected="true"] { background: #fff; border: 2px solid #1565c0; padding: 4px 0 5px; color: #0d47a1; font-weight: 700; }
+  #tb span { display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 20px; line-height: 28px; } #tb i { font-style: normal; font-size: 15px; font-weight: 600; } #tb i.hot { min-width: 22px; padding: 0 6px; border-radius: 11px; background: #ef6c00; color: #fff; font-size: 14px; line-height: 22px; }
+  .fr { display: flex; gap: 8px; margin: 6px 0 10px; } .fr .btn { margin: 0; padding: 10px 12px; white-space: nowrap; } .q { position: relative; flex: 1; min-width: 0; } .q input { height: 100%; padding-right: 36px; } #ox { position: absolute; right: 0; top: 0; bottom: 0; width: 38px; border: 0; background: none; color: #78909c; font-size: 16px; cursor: pointer; }
   label.f { display: block; margin: 8px 0 2px; font-size: 14px; color: #444; }
   input[type=text], input[type=number], input[type=datetime-local], input[type=date], select, textarea { width: 100%; padding: 9px; font-size: 16px; border: 1px solid #cfd8dc; border-radius: 6px; background: #fff; }
   textarea { min-height: 60px; }
@@ -54,6 +61,8 @@
   details.sec > summary::-webkit-details-marker { display: none; }
   details.sec > summary > span:first-child::before { content: '📁 '; } details.sec[open] > summary > span:first-child::before { content: '📂 '; }
   details.sec > .sb { padding: 0 12px 12px; }
+  details.sec > .sb.ls { padding: 0; background: #f8fafb; } .mt { margin: 0; padding: 11px 14px; color: #666; font-size: 15px; } .mt.err { color: #c62828; } .fd { padding: 8px 12px 10px; } #home h3 { margin: 0; padding: 10px 14px 6px; border-top: 1px solid #e6eaed; }
+  #home details.sec { margin: 0; border: 0; border-top: 1px solid #e6eaed; border-radius: 0; } #home details.sec > summary { padding: 12px 14px; font-weight: 500; color: #263238; }
   .sst { font-size: 13px; font-weight: normal; white-space: nowrap; } .sst.ok { color: #2e7d32; } .sst.miss { color: #c62828; }
   .i { border: 0; background: none; color: #1565c0; font-size: 16px; padding: 0 6px; cursor: pointer; line-height: 1; }
   .tipbox { display: none; background: #e3f2fd; border-radius: 6px; padding: 6px 8px; font-size: 13px; color: #0d3c61; margin: 2px 0 6px; }
@@ -97,7 +106,7 @@
   .lk { border: 0; background: none; color: #1565c0; text-decoration: underline; font-size: 15px; padding: 8px 0; cursor: pointer; } .lk.rt2 { float: right; font-size: 14px; padding: 4px 0 4px 12px; }
   .sf { background: #fff8e1; border-radius: 8px; padding: 2px 10px 10px; margin-top: 8px; }
   .st-現場待確認, .st-還沒評估 { background: #1565c0; } .st-補好才能開工, .st-該重看了 { background: #c62828; } .st-待審核 { background: #ef6c00; } .st-已完成 { background: #2e7d32; } .st-等你簽, .st-等你通報 { background: #6a1b9a; }
-  .sst.later { color: #666; } #tSign { white-space: nowrap; padding-left: 2px; padding-right: 2px; }
+  .sst.later { color: #666; }
 .svq{padding:8px 0;border-bottom:1px solid #ddd}.svq .ynb{display:flex;gap:6px;margin-top:4px}#sv .ynb button{padding:8px 12px;border:1px solid #bbb;border-radius:8px;background:#fff;font-size:16px}#sv .ynb button.on{background:#1a56a8;color:#fff;border-color:#1a56a8}
 </style>
 </head>
@@ -112,12 +121,12 @@
 <script src="config.js"></script>
 <script>
 const CFG = window.PTW_CONFIG || {};
-const VERSION = '2026.12.31_05.40';
+const VERSION = '2026.12.31_09.24';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REAUTH = '[需要重新驗證]';
 const NONCE_KEY = 'ptwNonce_v2';
-let ME = null, OPT = null, CUR = null, SCOPE = 'all';
+let ME = null, OPT = null, CUR = null;
 
 // 裝置金鑰：同網域其他系統共用；後端各自記錄「這把金鑰是誰」
 const DEVICE_KEY = (() => {
@@ -151,6 +160,7 @@ const G_TICKET = (() => {
 })();
 
 function showLogin(msg, isErr) {
+  homeReset();   // 換人登入不留前一個人的
   try { localStorage.removeItem('ptwSeen'); } catch (e) { /* 無痕模式 */ }
   $('logout').style.display = 'none'; $('who').textContent = '';
   if (inLine) {
@@ -198,12 +208,12 @@ window.addEventListener('message', (ev) => {
 window.addEventListener('storage', (ev) => { if (ev.key === 'ptwLoginDone' && !ME) boot(); });
 
 /* ---------------- 開頁 ---------------- */
-/** 開頁時，選項還在路上就先去拿清單（或連結指定的那張單），兩件事同時做，首頁約快 3 秒。只用一次；沒拿到就照舊再讀。
+/** 開頁時，選項還在路上就先去拿首頁（或連結指定的那張單），兩件事同時做，首頁約快 3 秒。只用一次；沒拿到就照舊再讀。
  *  這台裝置上次有成功打開才先拿（ptwSeen）；沒登入的拿了也沒用。 */
 const PRE = {};
 function preload() {
   const get = (fn, arg) => { PRE[fn + '|' + arg] = call(fn, arg).then((d) => ({ d: d }), () => null); }, h = location.hash, m = h.match(/^#\/p\/(.+)$/);
-  try { if (!localStorage.getItem('ptwSeen')) return; if (m) get('ptwGet', decodeURIComponent(m[1])); else if (!/^#\/(new|edit|ra)/.test(h)) get('ptwList', SCOPE === 'mine' ? 'mine' : 'all'); } catch (e) { /* 無痕模式、網址不對：照舊 */ }
+  try { if (!localStorage.getItem('ptwSeen')) return; if (m) get('ptwGet', decodeURIComponent(m[1])); else if (!/^#\/(new|edit|ra)/.test(h)) get('ptwHome'); } catch (e) { /* 無痕模式、網址不對：照舊 */ }
 }
 const pcall = (fn, arg) => { const k = fn + '|' + arg, p = PRE[k]; delete PRE[k]; return p ? p.then((r) => (r ? r.d : call(fn, arg))) : call(fn, arg); };
 function boot() {
@@ -228,12 +238,12 @@ function route() {
   closeModal();
   const h = location.hash;
   let m;
-  if ((m = h.match(/^#\/p\/(.+)$/))) return showPermit(decodeURIComponent(m[1]));
-  if ((m = h.match(/^#\/edit\/(.+)$/))) return editPermit(decodeURIComponent(m[1]));
-  if (h === '#/new') return editPermit('');
+  if ($('home')) HOMEY = window.scrollY;
+  if ((m = h.match(/^#\/(p|edit)\/(.+)$/))) { const id = decodeURIComponent(m[2]); SEEN[id] = Date.now(); return m[1] === 'p' ? showPermit(id) : editPermit(id); }
+  if (h === '#/new') { HOMEY = 0; TAB = 'turn'; FIND = ''; return editPermit(''); }   // 開完新單回首頁：看「輪到你」、從最上面看
   if (h === '#/ra') return showRaList();
   if ((m = h.match(/^#\/ra\/(.+)$/))) return showRa(decodeURIComponent(m[1]));
-  showList();
+  showHome();
 }
 
 /* ---------------- 局限空間規則（後端 Rules.gs 給的資料；判斷以伺服器為準） ---------------- */
@@ -242,39 +252,156 @@ const linkedSpaces = (equip) => (rules().link || {})[String(equip || '').normali
 const o2Forced = (p) => /\d(符合|不確定)/.test(String((p || {})['簽前七項'] || ''));   // 簽名前七項有風險：維持缺氧危險
 const o2Of = (code) => { const c = String(code || '').trim(); return c ? ((rules().o2 || {})[c] || '待確認') : ''; };
 
-/* ---------------- 清單 ---------------- */
-function showList() {
-  FORM = null;
-  const canNew = rules().canOpen || ME.roles.indexOf('申請人') >= 0 || ME.isAdmin;
-  const wait = (riskDb().jobs || []).filter((j) => j.mine).length;   // 等這個人審核的日常作業評估：只有輪到的人看得到
-  $('app').innerHTML = (wait ? '<button class="btn sec full" onclick="go(\'#/ra\')">日常作業風險評估：' + wait + ' 項等你審核</button>' : '')
-    + (canNew ? '<button class="btn full" onclick="go(\'#/new\')">＋ 開立許可單</button>' : '')
-    + '<div class="tabs" style="margin-top:10px"><button id="tAll">全部</button><button id="tMine">我申請的</button>' + (turnTab() ? '<button id="tSign">' + turnTab() + '</button>' : '') + '</div><div id="lst" class="muted">讀取中…</div>'
-    + (riskDb().page ? '<p style="text-align:center"><button class="lk" onclick="go(\'#/ra\')">不用開許可單的日常作業：風險評估</button></p>' : '');
-  if ($('tSign')) { $('tSign').className = SCOPE === 'sign' ? 'on' : ''; $('tSign').onclick = () => { SCOPE = 'sign'; showList(); }; }
-  $('tAll').className = SCOPE === 'all' ? 'on' : ''; $('tMine').className = SCOPE === 'mine' ? 'on' : '';
-  $('tAll').onclick = () => { SCOPE = 'all'; showList(); };
-  $('tMine').onclick = () => { SCOPE = 'mine'; showList(); };
-  // 等我簽的：清單先出來，標記後補（要多讀幾張表，不讓首頁變慢）
-  const turn = (showList.turn = (showList.turn || 0) + 1), gone = () => turn !== showList.turn || !$('lst');   // 已經切到別頁、別的分頁：晚到的結果不要蓋上去
-  const mine = turnTab() ? call('ptwReady') : Promise.resolve([]), ready = mine.then((L) => L, () => []);   // 讀不到就不標；在這個分頁讀不到要講
-  Promise.all([pcall('ptwList', SCOPE === 'mine' ? 'mine' : 'all'), SCOPE === 'sign' ? mine : []]).then(([all, only]) => {
-    if (gone()) return;
-    const rows = SCOPE === 'sign' ? all.filter((r) => only.some((x) => x.id === r.id)) : all;
-    let turns = [];
-    const mark = () => turns.forEach((x) => { const el = $('lst').querySelector('[data-id="' + x.id + '"]'), t = '等你' + x.what; if (el && !el.querySelector('.st-' + t)) el.querySelector('.st').insertAdjacentHTML('afterend', ' <span class="st st-' + t + '">' + t + '</span>'); });
-    ready.then((L) => { if (gone() || !$('tSign')) return; turns = L; $('tSign').textContent = turnTab() + (L.length ? ' (' + L.length + ')' : ''); mark(); });
-    const card = (r) => '<div class="card item" data-id="' + esc(r.id) + '" onclick="go(\'#/p/' + encodeURIComponent(r.id) + '\')">'
-      + '<div><span class="st st-' + esc(r.status) + '">' + esc(r.status) + '</span> <b>' + esc(r.id) + '</b>' + (r.expired ? ' <span class="bad">已逾期</span>' : '') + '</div>'
-      + '<div>' + [r.site, r.equip, r.place].filter(Boolean).map(esc).join('・') + '</div>'
-      + '<div class="muted">' + (r.start || r.end ? esc(r.start) + ' ～ ' + esc(String(r.end).slice(0, 11) === String(r.start).slice(0, 11) ? String(r.end).slice(11) : r.end) : '還沒填時間') + '　' + esc(r.applicant) + ' 申請</div>'
-      + '<div>' + r.types.map((t) => '<span class="tag">' + esc(t) + '</span>').join('') + '</div></div>', N = 20;
-    // 先列最近 20 張，其他按了才列（單子多了，首頁不會捲不完）
-    $('lst').innerHTML = rows.length ? rows.slice(0, N).map(card).join('') + (rows.length > N ? '<button class="btn sec full" id="lstMore">看更早的（還有 ' + (rows.length - N) + ' 張）</button>' : '')
-      : '<p class="muted">' + (SCOPE === 'sign' ? '沒有等你處理的許可單。' : '沒有許可單。') + '</p>';
-    if ($('lstMore')) $('lstMore').onclick = () => { $('lstMore').outerHTML = rows.slice(N).map(card).join(''); mark(); };
-  }, fail);
+/* ---------------- 首頁：最上面一排資料夾、找單、下面列打開的那個資料夾 ---------------- */
+/* HOME＝上次讀到的首頁：回首頁先畫這個，再到背景更新。OLD＝全部的單，打開「以前的單」或找單時才讀。TAB＝打開哪個資料夾。FIND＝找的字。
+ * OPEN＝打開著的月份。SEEN＝什麼時候打開過哪張單。HOMEY＝離開首頁時看到哪裡。 */
+const TABS = [['turn', '輪到你'], ['own', '你申請的'], ['all', '進行中'], ['old', '以前的單']], OLD_MORE = 30, FOLDER_MAX = 100, SEEN = {};
+let HOME, OLD, TAB, FIND, OPEN, HOMEY;
+const homeReset = () => { HOME = OLD = null; TAB = FIND = ''; OPEN = {}; HOMEY = 0; };
+homeReset();
+
+/** 2027/01/05 → 今天、昨天、明天，其他寫 1/7（四）；半年以上加年份。一律用台灣的日期算。 */
+function dayText(s) {
+  const m = String(s || '').match(/^(\d{4})\/(\d\d)\/(\d\d)/);
+  if (!m) return '';
+  const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])), t = new Date(Date.now() + 288e5), n = (d - Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())) / 864e5;
+  return { '-1': '昨天', 0: '今天', 1: '明天' }[n] || (Math.abs(n) > 180 ? m[1] + '/' : '') + (+m[2]) + '/' + (+m[3]) + '（' + '日一二三四五六'[d.getUTCDay()] + '）';
 }
+function whenText(r) {
+  const a = String(r.start || ''), b = String(r.end || ''), hm = (s) => s.slice(11, 16), dh = (s) => (dayText(s) + ' ' + hm(s)).replace('） ', '）');
+  if (!a && !b) return '還沒填時間';
+  return (a ? dh(a) : '還沒填開始') + ' ～ ' + (b ? (a && a.slice(0, 10) === b.slice(0, 10) ? hm(b) : dh(b)) : '還沒填結束');
+}
+/** 清單裡的一張單：設備地點、下一步（以前的單是做了什麼）、時間和申請人。more＝找到的字在作業人員裡時，把人名列出來。 */
+function permitCard(r, when, line, more) {
+  const tags = (r.types || []).filter((t) => t !== '維修作業' && t !== '要通報' && t !== '已通報');   // 只標特別的
+  return '<a class="item' + (r.turn ? ' turn' : '') + '" data-id="' + esc(r.id) + '" href="#/p/' + encodeURIComponent(r.id) + '">'
+    + '<div class="ct"><b>' + esc([r.equip, r.place].filter(Boolean).join('・') || (r.work ? r.work + '（還沒填設備、地點）' : '還沒填設備、地點')) + '</b>' + (r.status === '已結束' ? '' : '<span class="st st-' + esc(r.status) + '">' + esc(r.status) + '</span>') + '</div>'
+    + (line ? '<div class="cn' + (r.late ? ' late' : '') + '">' + esc(line) + '</div>' : '')
+    + '<div class="cm">' + [when, r.site, r.mine ? '你申請的' : r.applicant ? r.applicant + '申請' : ''].filter(Boolean).map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>'
+    + (more ? '<div class="cm"><span>人員：' + esc(more) + '</span></div>' : '')
+    + '<div class="cm"><span>' + esc(r.id) + '</span>' + tags.map((t) => '<span class="tag">' + esc(t) + '</span>').join('') + '</div></a>';
+}
+const todoCard = (href, title, line, note) => '<a class="item turn" href="' + href + '"><div class="ct"><b>' + esc(title) + '</b></div><div class="cn">' + esc(line) + '</div>' + (note ? '<div class="cm"><span>' + esc(note) + '</span></div>' : '') + '</a>';
+const oldCard = (r, more) => permitCard(r, dayText(r.day), [r.work, r.desc].filter(Boolean).join('：'), more);
+
+/** 讀取失敗的說明：後端講的話照講，瀏覽器的英文訊息改成白話。 */
+const whyText = (e) => { const t = String((e && e.message) || e); return /[一-龥]/.test(t) ? t : '沒有連上，可能是網路不穩。'; };
+const canNew = () => rules().canOpen || ME.roles.indexOf('申請人') >= 0 || ME.isAdmin;
+/** 內容一樣就不重畫：手指按到一半、看到一半時畫面不會跳。 */
+const putHtml = (box, h) => { if (box._h !== h) { box.innerHTML = h; box._h = h; } };
+
+function showHome() {
+  FORM = null;
+  $('app').innerHTML = '<div id="tb" role="tablist"></div><div class="fr"><div class="q"><input type="text" id="oq" placeholder="🔍 找設備、姓名、日期…" aria-label="找許可單" autocomplete="off" enterkeyhint="search"><button id="ox" aria-label="清掉找的字">✕</button></div>'
+    + (canNew() ? '<button class="btn" onclick="go(\'#/new\')">＋ 開立許可單</button>' : '') + '</div><div id="home"></div>'
+    + '<p style="text-align:center"><button class="lk" id="hr" onclick="homeLoad()"></button></p>'
+    + (riskDb().page ? '<p style="text-align:center"><button class="lk" onclick="go(\'#/ra\')">不用開許可單的日常作業：風險評估</button></p>' : '');
+  $('tb').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) openTab(b.dataset.t); };
+  const q = $('oq'), typed = () => { if (FIND === q.value) return; FIND = q.value; homeFind.n = OLD_MORE; if (FIND) oldLoad(); homeDraw(); };
+  q.value = FIND;
+  q.addEventListener('focus', oldLoad);   // 還在打字就先去讀，打完差不多讀好了
+  q.addEventListener('input', (e) => { if (!e.isComposing) typed(); });   // 注音還沒選好字時先不找
+  q.addEventListener('compositionend', typed);
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) q.blur(); });   // 收起鍵盤
+  $('ox').onclick = () => { q.value = ''; typed(); q.focus(); };
+  if (TAB === 'old' || FIND) oldLoad();
+  homeLoad();
+  window.scrollTo(0, HOMEY);   // 看完單子回來，停在原來的位置
+}
+function openTab(k) {
+  TAB = k; FIND = $('oq').value = '';
+  if (k === 'old') oldLoad();
+  if (HOME && Date.now() - HOME.at > 60000) homeLoad(); else homeDraw();
+  window.scrollTo(0, 0);
+}
+function homeLoad() {
+  const no = homeLoad.no = (homeLoad.no || 0) + 1, at = Date.now(), last = () => no === homeLoad.no;   // 同時讀了兩次：只用後面那次
+  homeLoad.on = true; homeDraw();
+  pcall('ptwHome').catch(homePlain).then((d) => { if (!last()) return; homeLoad.on = false; HOME = Object.assign(d, { at: at }); homeDraw(); }, (e) => {
+    if (!last()) return;
+    homeLoad.on = false; homeLoad.bad = whyText(e);
+    if (homeLoad.bad.indexOf(REAUTH) >= 0) { homeLoad.bad = ''; if ($('home')) fail(e); return; }
+    homeDraw(); homeLoad.bad = '';
+  });
+}
+/** 後端還沒有首頁功能（剛好在換程式）：用原本的清單，只列還沒結束的，不分輪到誰。 */
+const noSuch = (e) => { if (!/不支援的功能/.test(e.message)) throw e; return call('ptwList', 'all'); };
+const homePlain = (e) => noSuch(e).then((L) => ({ plain: true, rows: L.filter((r) => !/已結束|作廢/.test(r.status)) }));
+function oldLoad() {
+  if (oldLoad.on || (OLD && OLD.rows && Date.now() - OLD.at < 60000)) return;
+  const at = Date.now();
+  OLD = OLD || { mine: false }; OLD.bad = ''; oldLoad.on = true;
+  call('ptwFindAll').catch((e) => noSuch(e).then((L) => L.map((r) => Object.assign(r, { day: String(r.start).slice(0, 10) })))).then((L) => { oldLoad.on = false; if (OLD) { OLD.rows = L; OLD.at = at; homeDraw(); } }, (e) => {
+    oldLoad.on = false;
+    if (!$('home') || !OLD) return;
+    if (whyText(e).indexOf(REAUTH) >= 0) { fail(e); return; }
+    OLD.bad = whyText(e); homeDraw();
+  });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ME && HOME && $('home') && Date.now() - HOME.at > 60000) homeLoad(); });   // 切回來時自動更新
+
+function homeDraw() {
+  const box = $('home');
+  if (!box) return;
+  const R = HOME ? HOME.rows : [], hit = findMatch(FIND), dft = canNew() ? draftGet('') : null, wait = (riskDb().jobs || []).filter((j) => j.mine).length;
+  const L = { turn: R.filter((r) => r.turn), own: R.filter((r) => r.mine), all: R };
+  const n = { turn: L.turn.length + (dft && dft.data ? 1 : 0) + (wait ? 1 : 0), own: L.own.length, all: R.length, old: HOME ? HOME.done : -1 };
+  if (HOME && !TAB) TAB = HOME.plain ? 'all' : n.turn || !n.own ? 'turn' : 'own';   // 一打開：有輪到你的先看，沒有就看自己申請的
+  const on = hit ? '' : TAB;
+  putHtml($('tb'), TABS.map(([k, t]) => '<button role="tab" data-t="' + k + '" aria-selected="' + (k === on) + '"><span>' + (k === on ? '📂' : '📁') + (HOME && n[k] >= 0 ? '<i' + (k === 'turn' && n[k] ? ' class="hot"' : '') + '>' + n[k] + '</i>' : '') + '</span>' + t + '</button>').join(''));
+  $('hr').textContent = homeLoad.on ? '更新中…' : '重新整理'; $('ox').style.display = FIND ? '' : 'none';
+  const bad = homeLoad.bad ? '<p class="mt err">沒有讀到最新的資料。' + esc(homeLoad.bad) + '</p>' : '', reading = '<p class="mt">讀取中…</p>';
+  if (hit) { putHtml(box, bad + homeFind(hit, R)); return; }
+  if (TAB === 'old') { putHtml(box, bad + homeOld()); return; }
+  if (!HOME) { putHtml(box, bad ? bad + '<div class="fd"><button class="btn sec" onclick="homeLoad()">再試一次</button></div>' : reading); return; }
+  const todo = TAB !== 'turn' ? '' : (dft && dft.data ? todoCard('#/new', [dft.data['設備名稱'] || dft.data['設備編號'], dft.data['作業地點']].filter(Boolean).join('・') || '新的許可單', '填到一半，還沒存檔', '只在這支手機看得到　' + new Date(dft.t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : '')
+    + (wait ? todoCard('#/ra', '日常作業風險評估', '等你審核（' + wait + ' 項）') : '');
+  putHtml(box, bad + (todo + L[TAB].map(homeCard).join('') || '<p class="mt">' + { turn: HOME.plain ? '系統正在更新，先看「進行中」。' : '✅ 現在沒有輪到你的事。', own: '你沒有還沒結束的許可單。', all: '現在沒有進行中的許可單。' }[TAB] + '</p>'));
+}
+/** 還沒結束的單。讀完首頁之後又打開過的，下一步可能已經不一樣了，等新的資料來。 */
+const homeCard = (r) => permitCard(r, whenText(r), homeLoad.on && SEEN[r.id] > HOME.at ? '更新中…' : r.next);
+
+/* 資料夾「以前的單」：結束的一個月一個資料夾，作廢的放最下面 */
+const folder = (k, title, L, open) => '<details class="sec" data-f="' + esc(k) + '"' + (open ? ' open' : '') + '><summary><span>' + esc(title) + '</span><span class="sst">' + L.length + ' 張</span></summary><div class="sb ls">'
+  + (open ? L.slice(0, FOLDER_MAX).map((r) => oldCard(r)).join('') + (L.length > FOLDER_MAX ? '<p class="mt">只列最近 ' + FOLDER_MAX + ' 張，其他的請打字找。</p>' : '') : '') + '</div></details>';   // 打開了才放進去，單子多也不會慢
+document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.f; if (!k) return; OPEN[k] = e.target.open; if (e.target.open && !e.target.querySelector('.item')) homeDraw(); }, true);
+const monthOf = (r) => String(r.day || '').slice(0, 7), monthText = (m) => (m ? m.slice(0, 4) + ' 年 ' + (+m.slice(5)) + ' 月' : '沒有日期');
+const oldWait = () => (OLD && OLD.bad ? '<div class="fd"><p class="err">沒有讀到以前的單。' + esc(OLD.bad) + '</p><button class="btn sec" onclick="oldLoad();homeDraw()">再試一次</button></div>' : '<p class="mt">以前的單讀取中…</p>');
+function homeOld() {
+  if (!OLD || !OLD.rows) return oldWait();
+  const all = OLD.rows.filter((r) => /已結束|作廢/.test(r.status) && (!OLD.mine || r.mine)), dead = all.filter((r) => r.status === '作廢'), rows = all.filter((r) => r.status !== '作廢');
+  return '<div class="fd"><label class="chip"><input type="checkbox"' + (OLD.mine ? ' checked' : '') + ' onchange="OLD.mine = this.checked; homeDraw()">只看你申請的</label></div>'
+    + ([...new Set(rows.map(monthOf))].map((m) => folder('m' + m, monthText(m), rows.filter((r) => monthOf(r) === m), OPEN['m' + m])).join('') || '<p class="mt">' + (OLD.mine ? '你還沒有結束的許可單。' : '還沒有結束的許可單。') + '</p>')
+    + (dead.length ? folder('dead', '作廢的', dead, OPEN.dead) : '');
+}
+
+/* 找單：進行中的、以前的一起找，在手機上比對，不用再問後端 */
+const plainText = (s) => String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/[\s・、,，()（）_-]+/g, '');
+const cardText = (r) => [r.id, r.day || r.start, r.site, r.equip, r.place, r.work, r.desc, r.applicant, r.status, (r.types || []).join()].map(plainText).join(' ');   // 卡片上看得到的字
+/** 找的字用空格分開，每個都要有。日期可以打 12/3、12月、12月3日、2026/12/3、115/12/3。沒有要找的字就回 null。 */
+function findMatch(q) {
+  const two = (x) => String(x).padStart(2, '0');
+  const W = String(q || '').normalize('NFKC').split(/\s+/).map((x) => {
+    const m = x.match(/^(?:(\d{3,4})[\/年])?(\d{1,2})[\/月](?:(\d{1,2})日?)?$/);
+    return m ? { y: m[1] ? String(m[1].length === 3 ? +m[1] + 1911 : m[1]) : '', d: '/' + two(m[2]) + '/' + (m[3] ? two(m[3]) : '') } : { t: plainText(x) };
+  }).filter((x) => x.d || x.t);
+  if (!W.length) return null;
+  const has = (r, x) => { const day = String(r.day || r.start || '').slice(0, 10); return x.d ? day.indexOf(x.y) === 0 && day.indexOf(x.d) === 4 : (r._t = r._t || cardText(r)).indexOf(x.t) >= 0; };
+  const f = (r) => W.every((x) => has(r, x) || (x.t && plainText([r.no, r.who].join(' ')).indexOf(x.t) >= 0));
+  f.more = (r) => (r.who && W.some((x) => x.t && !has(r, x) && plainText(r.who).indexOf(x.t) >= 0) ? r.who : '');   // 卡片上看不到、是作業人員裡找到的
+  return f;
+}
+function homeFind(hit, R) {
+  const live = (r) => !/已結束|作廢/.test(r.status), ids = new Set(((OLD && OLD.rows) || []).map((r) => r.id)), all = R.filter((r) => !ids.has(r.id)).concat((OLD && OLD.rows) || []).filter(hit), now = all.filter(live), dead = all.filter((r) => r.status === '作廢'), rows = all.filter((r) => r.status === '已結束');
+  let at = null;
+  return '<p class="mt">' + (all.length ? '找到 ' + all.length + ' 張' : OLD && OLD.rows ? '找不到。換個字，或少打幾個字試試。' : '進行中的單裡沒有。') + '</p>'
+    + now.map((r) => { const h = R.find((x) => x.id === r.id); return h ? permitCard(h, whenText(h), h.next, hit.more(r)) : oldCard(r, hit.more(r)); }).join('')
+    + rows.slice(0, homeFind.n).map((r) => { const m = monthOf(r), head = m === at ? '' : '<h3>' + monthText(m) + '</h3>'; at = m; return head + oldCard(r, hit.more(r)); }).join('')
+    + (rows.length > homeFind.n ? '<div class="fd"><button class="btn sec full" onclick="homeFind.n += OLD_MORE; homeDraw()">看更早的（還有 ' + (rows.length - homeFind.n) + ' 張）</button></div>' : '')
+    + (!dead.length ? '' : now.length + rows.length ? folder('dead', '作廢的', dead, OPEN.dead) : '<h3>作廢的</h3>' + dead.slice(0, FOLDER_MAX).map((r) => oldCard(r, hit.more(r))).join('')) + (OLD && OLD.rows ? '' : oldWait());
+}
+homeFind.n = OLD_MORE;
 
 /* ---------------- 填寫 ---------------- */
 const HAZ = ['機械被夾被捲', '誤啟動誤送料', '殘壓、殘留物', '感電', '化學品暴露（含經皮吸收）', '高低溫', '物體落下、墜落', '缺氧', '火災爆炸', '塌陷掩埋', '踏穿', '溺水', '其他'];
@@ -350,7 +477,6 @@ const riskDb = () => (OPT && OPT.risk) || { on: false, ok: false, jobs: [], more
 /** 到平台通報的人（設定「通報承辦人」）；沒指定回空字串。 */
 const tellBy = () => (riskDb().tellers || []).join('、');
 /** 清單第三個分頁的名稱：要通報的承辦人「等我處理」、其他主管「等我簽」、都不是就沒有。 */
-const turnTab = () => (riskDb().tell ? '等我處理' : ME.canSign ? '等我簽' : '');
 const tw = (t) => new Date((t || Date.now()) + 8 * 3600000).toISOString();   // 台灣時間（文字）
 const today8 = () => tw().slice(0, 10);
 const fv = (k) => String((formBox(k) || {}).value || '').trim();
